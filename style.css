@@ -657,6 +657,27 @@ body.auth-required .game-header .header-actions > *:not(#btn-account) {
   height: 100%;
   transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   position: relative;
+  overflow: hidden;
+}
+
+/* Quét sáng ánh bạc (Shimmer) cho tất cả các thanh trạng thái */
+.progress-bar-fill::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 60%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.25) 50%, transparent 100%);
+  transform: skewX(-20deg);
+  animation: barShimmer 3.2s infinite;
+  pointer-events: none;
+}
+
+@keyframes barShimmer {
+  0% { left: -100%; }
+  35% { left: 160%; }
+  100% { left: 160%; }
 }
 
 /* Bóng kính thủy tinh trên thanh Bar (Glossy Highlight) */
@@ -1296,29 +1317,150 @@ body.auth-required .game-header .header-actions > *:not(#btn-account) {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  overflow: hidden;
+  overflow-y: auto;
+  overflow-x: hidden;
+  min-height: 0;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-bronze) rgba(10, 15, 26, 0.6);
+  padding: 10px;
 }
 
-/* Canvas Viewport: Mặc định ẩn, CHỈ HIỂN THỊ ở Tab Nhân Vật hoặc khi Chiến Đấu */
+.center-panel::-webkit-scrollbar {
+  width: 6px;
+}
+.center-panel::-webkit-scrollbar-track {
+  background: rgba(10, 15, 26, 0.6);
+  border-radius: 3px;
+}
+.center-panel::-webkit-scrollbar-thumb {
+  background: var(--border-bronze);
+  border-radius: 3px;
+}
+.center-panel::-webkit-scrollbar-thumb:hover {
+  background: var(--border-gold);
+}
+
+/* Canvas Viewport: Tinh gọn, tỷ lệ chuẩn 16/9 (320x180), cuộn mượt và có nút thu gọn */
 .canvas-viewport {
   display: none;
   position: relative;
   width: 100%;
-  max-width: 540px;
+  max-width: 360px;
+  max-height: 180px;
   aspect-ratio: 16 / 9;
   height: auto;
-  margin: 0 auto 8px auto;
+  margin: 0 auto 6px auto;
+  flex-shrink: 0;
   background: #07090e;
   border: 2px solid var(--border-bronze);
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.8), inset 0 0 0 1px var(--border-gold);
-  border-radius: 2px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.85), 0 0 12px rgba(200, 155, 60, 0.18), inset 0 0 0 1px var(--border-gold);
+  border-radius: 4px;
   overflow: hidden;
+  transition: max-height 0.25s ease, opacity 0.2s ease, margin 0.25s ease;
 }
 
-/* Chỉ hiển thị khi đang ở tab Nhân Vật */
-body.tab-nhanvat-active .canvas-viewport {
-  display: block;
+.canvas-viewport.is-collapsed {
+  max-height: 0 !important;
+  height: 0 !important;
+  margin: 0 auto !important;
+  padding: 0 !important;
+  border-width: 0 !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+  box-shadow: none !important;
+}
+
+/* Nút Thu gọn / Mở rộng Canvas */
+.canvas-toggle-btn {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  z-index: 15;
+  background: rgba(10, 15, 28, 0.85);
+  border: 1px solid var(--border-bronze);
+  color: var(--text-gold);
+  font-family: var(--font-title);
+  font-size: 10px;
+  padding: 2px 7px;
+  border-radius: 3px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.canvas-toggle-btn:hover {
+  background: rgba(30, 41, 59, 0.95);
+  border-color: var(--border-gold);
+  color: #fff;
+  box-shadow: 0 0 8px rgba(250, 204, 21, 0.4);
+}
+
+.canvas-collapsed-pill {
+  display: flex;
+  justify-content: center;
+  margin: 0 auto 6px auto;
   animation: fadeInCanvas 0.18s ease-out;
+}
+
+body.tab-nhanvat-active.subtab-alchemy-active:not(.crafting-active) .canvas-collapsed-pill,
+body.tab-nhanvat-active.subtab-skills-active:not(.crafting-active):not(.combat-active-mode) .canvas-collapsed-pill {
+  display: none !important;
+}
+
+.canvas-collapsed-pill .pixel-btn {
+  font-size: 11px;
+  padding: 3px 12px;
+  background: rgba(15, 23, 42, 0.9);
+  border: 1px dashed var(--border-gold);
+  color: var(--text-gold);
+}
+
+/* Họa tiết góc chạm trổ cổ phong (Ancient Xianxia Ornate Corners) */
+.canvas-viewport::before,
+.canvas-viewport::after {
+  content: '';
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  pointer-events: none;
+  z-index: 8;
+}
+
+.canvas-viewport::before {
+  top: 4px;
+  left: 4px;
+  border-top: 2px solid var(--accent-gold);
+  border-left: 2px solid var(--accent-gold);
+  filter: drop-shadow(0 0 3px rgba(251, 191, 36, 0.65));
+}
+
+.canvas-viewport::after {
+  bottom: 4px;
+  right: 4px;
+  border-bottom: 2px solid var(--accent-gold);
+  border-right: 2px solid var(--accent-gold);
+  filter: drop-shadow(0 0 3px rgba(251, 191, 36, 0.65));
+}
+
+/* Canvas Viewport: Mặc định ẩn, chỉ hiển thị ở phân mục Đả Tọa (ngồi thiền) hoặc khi Bắt Đầu Luyện Đan / Chiến Đấu */
+body.tab-nhanvat-active.subtab-meditate-active .canvas-viewport,
+body.crafting-active .canvas-viewport,
+body.combat-active-mode .canvas-viewport {
+  display: block !important;
+  animation: fadeInCanvas 0.18s ease-out;
+}
+
+/* Khi đang ở Động Phủ Luyện Đan mà chưa bắt đầu luyện, đảm bảo ẩn lò đan */
+body.tab-nhanvat-active.subtab-alchemy-active:not(.crafting-active) .canvas-viewport {
+  display: none !important;
+}
+
+/* Khi đang ở phân mục Chiêu Thức, ẩn canvas để hiển thị danh sách chiêu thức rộng rãi */
+body.tab-nhanvat-active.subtab-skills-active:not(.crafting-active):not(.combat-active-mode) .canvas-viewport {
+  display: none !important;
 }
 
 @keyframes fadeInCanvas {
@@ -1378,7 +1520,12 @@ body.tab-nhanvat-active .canvas-viewport {
   grid-template-columns: repeat(4, 1fr);
   gap: 8px;
   margin: 0;
-  padding: 0;
+  padding: 0 0 4px 0;
+  position: sticky;
+  top: 0;
+  z-index: 25;
+  background: #090e1a;
+  flex-shrink: 0;
 }
 
 .tab-btn {
@@ -1476,7 +1623,8 @@ body.tab-nhanvat-active .canvas-viewport {
 /* ================= KHU VỰC NỘI DUNG TABS ================= */
 .tab-content-area {
   flex: 1;
-  overflow-y: auto;
+  overflow: visible;
+  min-height: 0;
   background: rgba(10, 15, 26, 0.5);
   border: 1px solid var(--border-dark);
   padding: 10px;
@@ -1715,15 +1863,16 @@ body.tab-nhanvat-active .canvas-viewport {
 
 /* ================= TRẠNG THÁI CHIẾN ĐẤU (COMBAT ARENA OVERHAUL) ================= */
 
-/* Khi đang trong combat-active-mode: Thu gọn Canvas & Ẩn thanh Tab thừa */
+/* Khi đang trong combat-active-mode: Canvas chiến đấu tinh gọn, sắc nét */
 body.combat-active-mode .canvas-viewport {
   display: block !important;
   width: 100%;
-  max-width: 540px;
+  max-width: 440px;
+  max-height: 210px;
   aspect-ratio: 16 / 9;
   height: auto !important;
-  max-height: none !important;
-  margin: 0 auto 8px auto;
+  margin: 0 auto 6px auto;
+  flex-shrink: 0;
   border-color: #ef4444 !important;
   box-shadow: 0 0 20px rgba(239, 68, 68, 0.45), inset 0 0 16px rgba(239, 68, 68, 0.25) !important;
 }
@@ -2480,10 +2629,17 @@ body.combat-active-mode #tab-combat {
   border: 1px solid var(--border-dark);
   box-shadow: inset 0 0 6px rgba(0, 0, 0, 0.4);
   padding: 8px;
-  border-radius: 3px;
+  border-radius: 4px;
   display: flex;
   flex-direction: column;
   gap: 4px;
+  transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.inventory-card:hover, .recipe-card:hover, .market-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--border-gold);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.6), 0 0 8px rgba(200, 155, 60, 0.25);
 }
 
 .item-name, .recipe-name {
@@ -3473,14 +3629,15 @@ body.combat-active-mode #tab-combat {
     display: none !important;
   }
 
-  /* Cột giữa chiếm 100% diện tích màn hình */
+  /* Cột giữa chiếm 100% diện tích màn hình, cuộn mượt */
   .center-panel {
     flex: 1;
     display: flex;
     flex-direction: column;
     padding: 6px 6px 58px 6px;
     border-width: 1px;
-    overflow: hidden;
+    overflow-y: auto;
+    overflow-x: hidden;
   }
 
   /* Thanh Tabs chuyển thành Fixed Bottom Navigation Bar ở đáy */
@@ -3546,7 +3703,8 @@ body.combat-active-mode #tab-combat {
   .canvas-viewport {
     height: auto !important;
     aspect-ratio: 16 / 9;
-    max-height: 190px !important;
+    max-height: 160px !important;
+    max-width: 320px !important;
     margin-bottom: 4px;
   }
 
@@ -3566,8 +3724,7 @@ body.combat-active-mode #tab-combat {
   /* Nội dung Tab cuộn mượt */
   .tab-content-area {
     flex: 1;
-    overflow-y: auto;
-    -webkit-overflow-scrolling: touch;
+    overflow: visible;
     padding: 4px 2px 14px 2px;
   }
 
@@ -3940,3 +4097,472 @@ body.combat-active-mode #tab-combat {
   background: rgba(16, 185, 129, 0.3);
   color: #a7f3d0;
 }
+
+/* ==========================================================================
+   TU TIÊN KÝ TRUYỆN — NÂNG CẤP TRỰC QUAN & UX (7 TÍNH NĂNG TRỌNG TÂM)
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   1. ĐẢ TỌA (MEDITATION) — SÓNG THỞ & PHÁT XUNG CHÂN KHÍ
+   -------------------------------------------------------------------------- */
+.badge-enlightened {
+  background: linear-gradient(90deg, #78350f 0%, #d97706 50%, #78350f 100%) !important;
+  color: #fef08a !important;
+  border-color: #fbbf24 !important;
+  box-shadow: 0 0 10px rgba(251, 191, 36, 0.6), inset 0 0 6px rgba(254, 240, 138, 0.5) !important;
+  animation: enlightenedPulse 1.8s ease-in-out infinite !important;
+}
+
+@keyframes enlightenedPulse {
+  0%, 100% {
+    transform: scale(1);
+    filter: drop-shadow(0 0 4px #fbbf24);
+  }
+  50% {
+    transform: scale(1.05);
+    filter: drop-shadow(0 0 12px #f59e0b);
+  }
+}
+
+.qi-burst {
+  animation: qiBurstPulse 0.45s ease-out forwards;
+}
+
+@keyframes qiBurstPulse {
+  0% {
+    transform: scale(0.94);
+    box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.8);
+  }
+  50% {
+    transform: scale(1.06);
+    box-shadow: 0 0 18px 6px rgba(56, 189, 248, 0.6);
+  }
+  100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 rgba(56, 189, 248, 0);
+  }
+}
+
+/* --------------------------------------------------------------------------
+   2. ĐỘT PHÁ (BREAKTHROUGH) — PHÁO HOA CÁNH SEN & MODAL TĂNG TRƯỞNG
+   -------------------------------------------------------------------------- */
+.breakthrough-lotus-container {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 5;
+}
+
+.celebration-lotus-particle {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  background: radial-gradient(circle, #fbbf24 30%, #f59e0b 80%);
+  clip-path: polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%);
+  animation: fallingPetal 2.6s linear forwards;
+  pointer-events: none;
+}
+
+@keyframes fallingPetal {
+  0% {
+    transform: translate3d(0, -20px, 0) rotate(0deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(var(--drift-x, 30px), 340px, 0) rotate(360deg);
+    opacity: 0;
+  }
+}
+
+.breakthrough-modal-window.breakthrough-success-glow {
+  box-shadow: 0 0 35px rgba(251, 191, 36, 0.5), inset 0 0 20px rgba(251, 191, 36, 0.25);
+  border-color: #fbbf24;
+}
+
+.bt-gain-pill {
+  animation: btPillSlide 0.42s ease-out forwards;
+}
+
+@keyframes btPillSlide {
+  0% {
+    opacity: 0;
+    transform: translateY(12px) scale(0.94);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.bt-gain-pill:nth-child(1) { animation-delay: 0.06s; }
+.bt-gain-pill:nth-child(2) { animation-delay: 0.14s; }
+.bt-gain-pill:nth-child(3) { animation-delay: 0.22s; }
+.bt-gain-pill:nth-child(4) { animation-delay: 0.30s; }
+.bt-gain-pill:nth-child(5) { animation-delay: 0.38s; }
+
+/* --------------------------------------------------------------------------
+   3. CHIẾN ĐẤU (COMBAT) — DUAL-LAYER GHOST HP BAR, RECOIL & FANFARE
+   -------------------------------------------------------------------------- */
+.combat-bar-wrapper {
+  position: relative;
+}
+
+.progress-bar-lag {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 100%;
+  background: #fef08a;
+  box-shadow: 0 0 8px rgba(254, 240, 138, 0.7);
+  transition: width 0.45s cubic-bezier(0.25, 1, 0.5, 1) 0.18s;
+  z-index: 1;
+}
+
+.hp-fill {
+  position: relative;
+  z-index: 2;
+  transition: width 0.12s ease-out;
+}
+
+/* Quán tính va chạm (Recoil Knockback 28px) */
+.recoil-knockback-right {
+  animation: combatKnockbackRight 0.35s cubic-bezier(0.18, 0.89, 0.32, 1.28);
+}
+
+.recoil-knockback-left {
+  animation: combatKnockbackLeft 0.35s cubic-bezier(0.18, 0.89, 0.32, 1.28);
+}
+
+@keyframes combatKnockbackRight {
+  0% { transform: translateX(0); }
+  25% { transform: translateX(28px); filter: brightness(1.7); }
+  100% { transform: translateX(0); filter: brightness(1); }
+}
+
+@keyframes combatKnockbackLeft {
+  0% { transform: translateX(0); }
+  25% { transform: translateX(-28px); filter: brightness(1.7); }
+  100% { transform: translateX(0); filter: brightness(1); }
+}
+
+/* Modal kết quả: Vòng hào quang Đại Thắng (Sunburst Fanfare) */
+.combat-result-box {
+  position: relative;
+  overflow: hidden;
+}
+
+.victory-sunburst-bg {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 360px;
+  height: 360px;
+  margin-top: -180px;
+  margin-left: -180px;
+  background: repeating-conic-gradient(from 0deg, rgba(250, 204, 21, 0.20) 0deg 15deg, transparent 15deg 30deg);
+  border-radius: 50%;
+  animation: rotateSunburst 10s linear infinite;
+  z-index: 0;
+  pointer-events: none;
+}
+
+@keyframes rotateSunburst {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+/* Màn hình thất bại: Hiệu ứng u ám */
+.combat-defeat-vignette {
+  background: radial-gradient(circle, rgba(15, 10, 20, 0.95) 40%, rgba(69, 10, 10, 0.92) 100%) !important;
+  border-color: #7f1d1d !important;
+  box-shadow: 0 0 25px rgba(220, 38, 38, 0.45) !important;
+}
+
+/* --------------------------------------------------------------------------
+   4. LUYỆN ĐAN (ALCHEMY) — ĐAN HỎA & SWEET-SPOT
+   -------------------------------------------------------------------------- */
+.sweet-spot-pulse {
+  animation: sweetSpotGlow 1.5s ease-in-out infinite alternate;
+}
+
+@keyframes sweetSpotGlow {
+  0% { opacity: 0.6; box-shadow: 0 0 4px #22c55e; }
+  100% { opacity: 1; box-shadow: 0 0 12px #4ade80; }
+}
+
+/* --------------------------------------------------------------------------
+   5. BẢN ĐỒ THẾ GIỚI (WORLD MAP) — PHI HÀNH & NGUY CƠ
+   -------------------------------------------------------------------------- */
+.world-map-player.traveling-cloud {
+  transition: left 0.75s cubic-bezier(0.4, 0, 0.2, 1), top 0.75s cubic-bezier(0.4, 0, 0.2, 1);
+  filter: drop-shadow(0 0 10px #38bdf8);
+  transform: scale(1.25) translateY(-6px);
+  z-index: 50;
+}
+
+.world-map-player.traveling-cloud::after {
+  content: '☁️';
+  position: absolute;
+  bottom: -8px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 14px;
+  animation: cloudTrail 0.3s infinite alternate;
+}
+
+@keyframes cloudTrail {
+  0% { opacity: 0.5; transform: translateX(-50%) scale(0.9); }
+  100% { opacity: 0.95; transform: translateX(-50%) scale(1.15); }
+}
+
+/* Sương mù mê vụ (Fog of War) cho các vùng đất bị khóa */
+.world-map-node.locked {
+  filter: grayscale(0.85) brightness(0.6);
+  opacity: 0.65;
+  background: repeating-linear-gradient(45deg, rgba(15, 23, 42, 0.92), rgba(15, 23, 42, 0.92) 6px, rgba(30, 41, 59, 0.92) 6px, rgba(30, 41, 59, 0.92) 12px) !important;
+  cursor: not-allowed;
+}
+
+/* Xung cảnh báo hung hiểm (Crimson Danger Pulse) cho vùng đất nguy hiểm cao */
+.world-map-node.danger-high {
+  border-color: #ef4444 !important;
+  animation: dangerNodePulse 1.6s ease-in-out infinite;
+}
+
+@keyframes dangerNodePulse {
+  0%, 100% {
+    box-shadow: 0 0 6px rgba(239, 68, 68, 0.4);
+    border-color: #ef4444;
+  }
+  50% {
+    box-shadow: 0 0 18px rgba(239, 68, 68, 0.85);
+    border-color: #fca5a5;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   6. QUẢN LÝ TÚI ĐỒ (INVENTORY) — 6 PHẨM CẤP RETRO & TOOLTIP
+   -------------------------------------------------------------------------- */
+/* Phàm Phẩm (Common) */
+.inventory-card.rarity-common {
+  border-color: #64748b;
+  background: var(--bg-box);
+}
+
+/* Hoàng Giai (Uncommon) */
+.inventory-card.rarity-uncommon {
+  border-color: #059669;
+  background: linear-gradient(135deg, rgba(6, 78, 59, 0.25) 0%, var(--bg-box) 100%);
+  box-shadow: inset 0 0 6px rgba(16, 185, 129, 0.12);
+}
+
+/* Huyền Giai (Rare) */
+.inventory-card.rarity-rare {
+  border-color: #0284c7;
+  background: linear-gradient(135deg, rgba(3, 105, 161, 0.28) 0%, var(--bg-box) 100%);
+  box-shadow: 0 0 6px rgba(56, 189, 248, 0.2), inset 0 0 8px rgba(56, 189, 248, 0.18);
+}
+
+/* Địa Giai (Epic) */
+.inventory-card.rarity-epic {
+  border-color: #9333ea;
+  background: linear-gradient(135deg, rgba(88, 28, 135, 0.35) 0%, var(--bg-box) 100%);
+  box-shadow: 0 0 10px rgba(192, 132, 252, 0.25), inset 0 0 10px rgba(147, 51, 234, 0.22);
+}
+
+/* Thiên Giai (Legendary) — Hoàng Kim & Vệt Sáng Quét Qua */
+.inventory-card.rarity-legendary {
+  border-color: #f59e0b;
+  background: linear-gradient(135deg, rgba(120, 53, 15, 0.42) 0%, var(--bg-box) 100%);
+  box-shadow: 0 0 14px rgba(251, 191, 36, 0.38), inset 0 0 12px rgba(245, 158, 11, 0.25);
+  position: relative;
+  overflow: hidden;
+}
+
+.inventory-card.rarity-legendary::before {
+  content: '';
+  position: absolute;
+  top: -50%;
+  left: -50%;
+  width: 200%;
+  height: 200%;
+  background: linear-gradient(45deg, transparent 40%, rgba(254, 240, 138, 0.18) 50%, transparent 60%);
+  animation: shimmerSweep 4s infinite linear;
+  pointer-events: none;
+}
+
+@keyframes shimmerSweep {
+  0% { transform: translate(-100%, -100%) rotate(45deg); }
+  100% { transform: translate(100%, 100%) rotate(45deg); }
+}
+
+/* Tiên Phẩm (Mythic) — Ngũ Sắc Biến Ảo */
+.inventory-card.rarity-mythic {
+  border-color: #f43f5e;
+  background: linear-gradient(135deg, rgba(136, 19, 55, 0.45) 0%, var(--bg-box) 100%);
+  box-shadow: 0 0 18px rgba(244, 63, 94, 0.45), inset 0 0 14px rgba(236, 72, 153, 0.25);
+  animation: mythicGlow 3s ease-in-out infinite alternate;
+}
+
+@keyframes mythicGlow {
+  0% {
+    border-color: #f43f5e;
+    box-shadow: 0 0 12px rgba(244, 63, 94, 0.4);
+  }
+  50% {
+    border-color: #fbbf24;
+    box-shadow: 0 0 20px rgba(251, 191, 36, 0.6);
+  }
+  100% {
+    border-color: #c084fc;
+    box-shadow: 0 0 14px rgba(192, 132, 252, 0.5);
+  }
+}
+
+/* Tooltip Pixel Nổi Tức Thì Khi Hover */
+.pixel-tooltip {
+  position: fixed;
+  z-index: 960;
+  background: rgba(10, 14, 24, 0.96);
+  backdrop-filter: blur(6px);
+  border: 1px solid var(--border-gold);
+  padding: 8px 12px;
+  border-radius: 4px;
+  pointer-events: none;
+  max-width: 260px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.85);
+  font-size: 12px;
+  color: var(--text-main);
+  font-family: 'JetBrains Mono', monospace;
+}
+
+.pixel-tooltip .tip-header {
+  font-family: 'Chakra Petch', monospace;
+  font-size: 13px;
+  font-weight: bold;
+  margin-bottom: 2px;
+}
+
+.pixel-tooltip .tip-type {
+  font-size: 10px;
+  color: var(--text-dim);
+  margin-bottom: 5px;
+}
+
+.pixel-tooltip .tip-desc {
+  font-size: 11px;
+  line-height: 1.4;
+  color: #cbd5e1;
+  margin-bottom: 6px;
+}
+
+.pixel-tooltip .tip-diff {
+  padding-top: 5px;
+  border-top: 1px dashed rgba(255, 255, 255, 0.15);
+  font-size: 11px;
+}
+
+/* Micro-feedback khi click Trang bị hoặc Nuốt đan */
+.card-pop-feedback {
+  animation: microPop 0.24s ease-out;
+}
+
+@keyframes microPop {
+  0% { transform: scale(1); }
+  40% { transform: scale(0.93); }
+  75% { transform: scale(1.05); }
+  100% { transform: scale(1); }
+}
+
+.equip-slot-flash {
+  animation: equipSlotFlash 0.5s ease-out;
+}
+
+@keyframes equipSlotFlash {
+  0% { box-shadow: 0 0 0 0 rgba(251, 191, 36, 0.9); }
+  50% { box-shadow: 0 0 16px 4px rgba(251, 191, 36, 0.9); }
+  100% { box-shadow: 0 0 0 0 rgba(251, 191, 36, 0); }
+}
+
+/* --------------------------------------------------------------------------
+   7. HỆ THỐNG TOAST NỔI (NOTIFICATION & TOASTS)
+   -------------------------------------------------------------------------- */
+.xianxia-toast-container {
+  position: fixed;
+  top: 52px;
+  right: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  z-index: 950;
+  pointer-events: none;
+  max-width: 320px;
+  width: calc(100% - 32px);
+}
+
+.xianxia-toast {
+  pointer-events: auto;
+  background: rgba(15, 23, 42, 0.94);
+  backdrop-filter: blur(4px);
+  border: 1px solid var(--border-gold);
+  border-left: 4px solid var(--border-gold);
+  border-radius: 3px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.85);
+  padding: 8px 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--text-main);
+  font-family: 'JetBrains Mono', monospace;
+  animation: toastSlideIn 0.28s cubic-bezier(0.18, 0.89, 0.32, 1.28), toastFadeOut 0.4s ease forwards 3.0s;
+}
+
+@keyframes toastSlideIn {
+  0% {
+    transform: translate3d(60px, 0, 0);
+    opacity: 0;
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+    opacity: 1;
+  }
+}
+
+@keyframes toastFadeOut {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(0, -14px, 0);
+  }
+}
+
+.xianxia-toast.toast-loot { border-left-color: #fbbf24; }
+.xianxia-toast.toast-danger { border-left-color: #ef4444; }
+.xianxia-toast.toast-golden { border-left-color: #facc15; }
+.xianxia-toast.toast-victory { border-left-color: #34d399; }
+.xianxia-toast.toast-warning { border-left-color: #f97316; }
+.xianxia-toast.toast-system { border-left-color: #38bdf8; }
+
+/* Responsive Mobile cho Toasts & Modals */
+@media (max-width: 768px) {
+  .xianxia-toast-container {
+    top: 48px;
+    right: 8px;
+    left: 8px;
+    width: auto;
+    max-width: 100%;
+  }
+
+  .pixel-tooltip {
+    max-width: calc(100vw - 32px);
+  }
+}
+

@@ -20,6 +20,9 @@
   }
 
   function getErrorMessage(payload, fallback) {
+    if (payload?.code === 'INVALID_ORIGIN' || /origin/i.test(payload?.message || '')) {
+      return 'Lỗi Origin không hợp lệ: Vui lòng đổi địa chỉ trình duyệt thành http://localhost:8080 (không dùng 127.0.0.1 hoặc file://)';
+    }
     return payload?.error?.message || payload?.message || payload?.error || fallback;
   }
 
@@ -40,26 +43,31 @@
   async function authRequest(path, options = {}) {
     if (!authUrl) throw new Error('Chưa cấu hình NEON_AUTH_URL.');
 
+    const method = (options.method || 'GET').toUpperCase();
+    const isPostLike = ['POST', 'PUT', 'PATCH'].includes(method);
+    const hasBody = options.body !== undefined;
+    const bodyPayload = hasBody ? options.body : (isPostLike ? {} : undefined);
+
     let response;
     try {
       response = await fetch(`${authUrl}/${path.replace(/^\//, '')}`, {
-        method: options.method || 'GET',
+        method,
         credentials: 'include',
         headers: {
           Accept: 'application/json',
-          ...(options.body ? { 'Content-Type': 'application/json' } : {})
+          ...(isPostLike || hasBody ? { 'Content-Type': 'application/json' } : {})
         },
-        body: options.body ? JSON.stringify(options.body) : undefined
+        body: bodyPayload !== undefined ? JSON.stringify(bodyPayload) : undefined
       });
     } catch (error) {
-      recordAuthError(error, { endpoint: path, method: options.method || 'GET' });
+      recordAuthError(error, { endpoint: path, method });
       throw error;
     }
 
     const payload = await response.json().catch(() => ({}));
     if (!response.ok) {
       const error = new Error(getErrorMessage(payload, `Auth thất bại (${response.status}).`));
-      recordAuthError(error, { endpoint: path, method: options.method || 'GET', status: response.status, code: payload?.code || '' });
+      recordAuthError(error, { endpoint: path, method, status: response.status, code: payload?.code || '' });
       throw error;
     }
     return payload?.data || payload;

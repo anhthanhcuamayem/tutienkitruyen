@@ -1,0 +1,4 @@
+.env
+tutien_game.db
+__pycache__/
+*.pyc

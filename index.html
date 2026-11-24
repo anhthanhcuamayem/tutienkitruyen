@@ -10,7 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:ital,wght@0,400;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;600;700&family=VT323&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
 </head>
-<body class="tab-nhanvat-active">
+<body class="tab-nhanvat-active subtab-meditate-active">
 
   <!-- HEADER BAR -->
   <header class="game-header">
@@ -38,6 +38,9 @@
       </button>
     </div>
   </header>
+
+  <!-- HỆ THỐNG TOAST NỔI THẺ NGỌC CỔ PHONG -->
+  <div id="xianxia-toast-container" class="xianxia-toast-container" aria-live="polite"></div>
 
   <!-- 3-COLUMN DASHBOARD LAYOUT -->
   <div class="game-container">
@@ -230,12 +233,18 @@
       </nav>
 
       <!-- Khung Canvas: Chỉ hiển thị ở Tab Nhân Vật (ngồi thiền) hoặc khi Chiến Đấu -->
-      <div class="canvas-viewport">
+      <div class="canvas-viewport" id="canvas-viewport-container">
+        <button id="btn-toggle-canvas" class="canvas-toggle-btn" title="Thu gọn màn hình đả tọa" aria-label="Thu gọn màn hình">
+          <span id="canvas-toggle-icon">▲ Thu gọn</span>
+        </button>
         <canvas id="main-canvas" width="640" height="360"></canvas>
         <div id="canvas-status-banner" class="canvas-status-hud">
           <span class="status-orb"></span>
           <span id="canvas-status-text">Đang đả tọa hấp thu thiên địa linh khí...</span>
         </div>
+      </div>
+      <div id="canvas-collapsed-bar" class="canvas-collapsed-pill hidden">
+        <button id="btn-expand-canvas" class="pixel-btn small-btn">🧘 Hiện Màn Hình Đả Tọa (▼)</button>
       </div>
 
       <!-- Banner Cảnh Báo Trạng Thái Chiến Đấu Khẩn Cấp (Hiện Khi Vào Trận) -->
@@ -265,7 +274,7 @@
                 <div class="sanctum-title-row">
                   <span class="sanctum-icon">🧘</span>
                   <span class="sanctum-title">Động Phủ Bế Quan • Chu Thiên Vận Khí</span>
-                  <span id="meditation-status-badge" class="badge-chip root-chip">Vô Vi Thanh Tịnh</span>
+                  <span id="meditation-status-badge" class="badge-chip root-chip badge-enlightened">Vô Vi Thanh Tịnh</span>
                 </div>
                 <div class="sanctum-subtitle">Hấp thu linh khí cửu châu, vận chuyển 12 đường kinh mạch, bồi đắp đại đạo tiên cơ.</div>
               </div>
@@ -509,6 +518,7 @@
                     <button id="btn-fire-gentle" class="pixel-btn small-btn" style="background: rgba(2, 132, 199, 0.3); border-color: #38bdf8; color: #7dd3fc;">❄️ Văn Hỏa (Hạ Nhiệt)</button>
                     <button id="btn-fire-steady" class="pixel-btn small-btn" style="background: rgba(22, 163, 74, 0.3); border-color: #22c55e; color: #86efac;">⚖️ Định Hỏa (Giữ Giữa)</button>
                     <button id="btn-harvest-pill" class="pixel-btn small-btn primary-btn" style="font-weight: bold;">💎 Thu Đan / Ngưng Kết</button>
+                    <button id="btn-cancel-alchemy" class="pixel-btn small-btn" style="background: rgba(100, 116, 139, 0.3); border-color: #64748b; color: #cbd5e1;">❌ Đóng Lò</button>
                   </div>
                 </div>
               </div>
@@ -538,6 +548,7 @@
                     <button id="btn-forge-gentle" class="pixel-btn small-btn" style="background: rgba(2, 132, 199, 0.3); border-color: #38bdf8; color: #7dd3fc;">❄️ Hạ Nhiệt</button>
                     <button id="btn-forge-steady" class="pixel-btn small-btn" style="background: rgba(22, 163, 74, 0.3); border-color: #22c55e; color: #86efac;">⚖️ Định Hỏa</button>
                     <button id="btn-harvest-forge" class="pixel-btn small-btn primary-btn" style="font-weight: bold;">⚒️ Ngưng Khí</button>
+                    <button id="btn-cancel-forge" class="pixel-btn small-btn" style="background: rgba(100, 116, 139, 0.3); border-color: #64748b; color: #cbd5e1;">❌ Đóng Lò</button>
                   </div>
                 </div>
               </div>
@@ -792,7 +803,10 @@
               </div>
               <!-- Thanh Khí Huyết (HP) -->
               <div class="combat-bar-wrapper">
-                <div class="progress-bar-bg"><div id="combat-player-hp" class="progress-bar-fill hp-fill" style="width: 100%;"></div></div>
+                <div class="progress-bar-bg">
+                  <div id="combat-player-hp-lag" class="progress-bar-lag" style="width: 100%;"></div>
+                  <div id="combat-player-hp" class="progress-bar-fill hp-fill" style="width: 100%;"></div>
+                </div>
                 <div id="combat-player-hp-text" class="combat-bar-overlay-text">HP: 100%</div>
               </div>
               <!-- Thanh Linh Lực (MP) -->
@@ -822,7 +836,10 @@
               </div>
               <!-- Thanh Khí Huyết (HP) Quái -->
               <div class="combat-bar-wrapper">
-                <div class="progress-bar-bg"><div id="combat-monster-hp" class="progress-bar-fill hp-fill" style="width: 100%; margin-left: auto;"></div></div>
+                <div class="progress-bar-bg">
+                  <div id="combat-monster-hp-lag" class="progress-bar-lag" style="width: 100%; margin-left: auto;"></div>
+                  <div id="combat-monster-hp" class="progress-bar-fill hp-fill" style="width: 100%; margin-left: auto;"></div>
+                </div>
                 <div id="combat-monster-hp-text" class="combat-bar-overlay-text">HP: 100%</div>
               </div>
               <!-- Thanh Tốc Độ Quái -->
@@ -880,6 +897,7 @@
           <!-- Popup Kết Quả Trận Đấu -->
           <div id="combat-result-overlay" class="combat-result-overlay hidden">
             <div class="combat-result-box">
+              <div id="victory-sunburst-backdrop" class="victory-sunburst-bg hidden"></div>
               <div id="combat-result-title" class="combat-result-title">🎉 ĐẠI THẮNG QUANG VINH!</div>
               <div id="combat-result-body" class="combat-result-body"></div>
               <button id="btn-combat-close-result" class="pixel-btn primary-btn btn-3d" style="margin-top: 12px; width: 100%;">🎁 Nhận Thưởng & Tiếp Tục Tiên Đồ ➔</button>
@@ -1010,6 +1028,7 @@
   <!-- ================= MODAL: ĐỘT PHÁ CẢNH GIỚI & THIÊN KIẾP ================= -->
   <div id="breakthrough-modal" class="modal-overlay hidden">
     <div class="modal-window breakthrough-modal-window">
+      <div id="breakthrough-lotus-container" class="breakthrough-lotus-container"></div>
       <div id="breakthrough-modal-header" class="modal-header breakthrough-header">
         <span class="breakthrough-banner-icon">⚡</span>
         <span id="breakthrough-title-text">ĐỘT PHÁ CẢNH GIỚI THÀNH CÔNG</span>
@@ -1215,8 +1234,15 @@
 
   <!-- Nạp file game.js trực tiếp -->
   <script>
-    // Auth URL công khai của branch Neon Auth. Không đặt DATABASE_URL ở frontend.
-    window.NEON_AUTH_URL = 'https://ep-quiet-frost-b3acpcrp.neonauth.c-4.ap-southeast-1.aws.neon.tech/neondb/auth';
+    // Tự động nhận diện API: Nếu chạy ở máy cục bộ (localhost/127.0.0.1/0.0.0.0) dùng Local Server API, nếu chạy online dùng Neon Cloud.
+    const hName = window.location.hostname;
+    const isLocalHost = ['localhost', '127.0.0.1', '0.0.0.0'].includes(hName)
+      || hName.startsWith('192.168.')
+      || hName.startsWith('10.')
+      || hName.endsWith('.local');
+    window.NEON_AUTH_URL = isLocalHost
+      ? `${window.location.origin}/neondb/auth`
+      : 'https://ep-quiet-frost-b3acpcrp.neonauth.c-4.ap-southeast-1.aws.neon.tech/neondb/auth';
   </script>
   <script src="debug.js"></script>
   <script src="auth.js"></script>
