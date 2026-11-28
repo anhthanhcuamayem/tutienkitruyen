@@ -1,0 +1,13 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "rewrites": [
+    {
+      "source": "/api/neon-auth",
+      "destination": "/api/neon_auth"
+    },
+    {
+      "source": "/api/neon-auth/:path*",
+      "destination": "/api/neon_auth?path=:path*"
+    }
+  ]
+}

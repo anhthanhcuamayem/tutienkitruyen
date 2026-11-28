@@ -145,6 +145,8 @@ class MockElement {
   querySelectorAll() {
     return [];
   }
+  scrollTo() {}
+  scrollIntoView() {}
 }
 
 const mockElements = new Map();
@@ -158,6 +160,7 @@ function getOrCreateMockElement(id, tag = 'div') {
 
 // Global browser mocks
 global.window = global;
+global.window.getComputedStyle = () => ({ getPropertyValue: () => '' });
 global.document = {
   activeElement: null,
   body: new MockElement('body'),
@@ -664,7 +667,7 @@ async function runTestSuite() {
   testCase('TC1.8.2: HTML DOM semantic structure validation', () => {
     assert.ok(indexHtmlContent.includes('<header class="game-header">'), 'Must have game-header');
     assert.ok(indexHtmlContent.includes('<div class="game-container">'), 'Must have game-container');
-    assert.ok(indexHtmlContent.includes('<div class="canvas-viewport">'), 'Must have canvas-viewport');
+    assert.ok(indexHtmlContent.includes('class="canvas-viewport"'), 'Must have canvas-viewport');
     assert.ok(indexHtmlContent.includes('<canvas id="main-canvas"'), 'Must have main-canvas');
   });
 

@@ -1,14 +1,20 @@
 /**
  * Neon Auth bridge for the game's plain HTML/JS frontend.
- * The Auth URL is public; DATABASE_URL must remain server-side only.
+ * Enforces mandatory login (no guest bypass) and provides intelligent fallback between local proxy and cloud auth.
  */
 (function () {
   'use strict';
 
-  const authUrl = String(window.NEON_AUTH_URL || '').replace(/\/$/, '');
+  const CLOUD_AUTH_URL = 'https://ep-quiet-frost-b3acpcrp.neonauth.c-4.ap-southeast-1.aws.neon.tech/neondb/auth';
+  const primaryAuthUrl = String(window.NEON_AUTH_URL || '').replace(/\/$/, '');
+  let activeAuthUrl = primaryAuthUrl || CLOUD_AUTH_URL;
+
   let currentUser = null;
   let authMode = 'signin';
   let pendingVerificationEmail = '';
+  let pendingResetEmail = '';
+  let resetResendTimer = null;
+  let resetResendRemaining = 0;
 
   const $ = id => document.getElementById(id);
 
@@ -21,7 +27,28 @@
 
   function getErrorMessage(payload, fallback) {
     if (payload?.code === 'INVALID_ORIGIN' || /origin/i.test(payload?.message || '')) {
-      return 'Lỗi Origin không hợp lệ: Vui lòng đổi địa chỉ trình duyệt thành http://localhost:8080 (không dùng 127.0.0.1 hoặc file://)';
+      return 'Lỗi Origin: Vui lòng mở bằng http://localhost:8080 (không dùng file:// hoặc 127.0.0.1)';
+    }
+    if (payload?.code === 'INVALID_EMAIL_OR_PASSWORD' || /invalid.*password/i.test(payload?.message || '')) {
+      return 'Email hoặc mật khẩu không chính xác.';
+    }
+    if (payload?.code === 'USER_ALREADY_EXISTS' || /user.*exists/i.test(payload?.message || '')) {
+      return 'Email này đã được đăng ký tài khoản. Vui lòng chuyển sang tab Đăng nhập.';
+    }
+    if (payload?.code === 'PASSWORD_TOO_SHORT') {
+      return 'Mật khẩu cần ít nhất 8 ký tự.';
+    }
+    if (payload?.code === 'OTP_EXPIRED' || /otp.*expired/i.test(payload?.message || '')) {
+      return 'Mã OTP đã hết hạn. Vui lòng bấm Gửi lại mã mới.';
+    }
+    if (payload?.code === 'INVALID_OTP' || /invalid.*otp/i.test(payload?.message || '')) {
+      return 'Mã OTP không chính xác hoặc đã hết hạn.';
+    }
+    if (payload?.code === 'TOO_MANY_ATTEMPTS' || /too many attempts/i.test(payload?.message || '')) {
+      return 'Bạn đã nhập sai OTP quá nhiều lần. Vui lòng yêu cầu gửi lại mã mới.';
+    }
+    if (payload?.code === 'USER_NOT_FOUND' || /user.*not.*found/i.test(payload?.message || '')) {
+      return 'Không tìm thấy tài khoản với email này.';
     }
     return payload?.error?.message || payload?.message || payload?.error || fallback;
   }
@@ -30,8 +57,8 @@
     if (!(error instanceof TypeError) || !/fetch|network/i.test(error.message || '')) {
       return error.message || 'Không thể kết nối Neon Auth.';
     }
-    const origin = window.location.origin === 'null' ? 'file:// (mở trực tiếp file)' : window.location.origin;
-    return `Không kết nối được Neon Auth từ ${origin}. Hãy mở bằng Vercel hoặc http://localhost:8080 và thêm đúng domain này trong Neon > Better Auth > Domains.`;
+    const origin = window.location.origin === 'null' ? 'file://' : window.location.origin;
+    return `Không thể kết nối máy chủ xác thực từ ${origin}. Nếu chạy ở máy cục bộ, vui lòng khởi động bằng lệnh: python3 server.py 8080`;
   }
 
   function recordAuthError(error, context = {}) {
@@ -41,16 +68,13 @@
   }
 
   async function authRequest(path, options = {}) {
-    if (!authUrl) throw new Error('Chưa cấu hình NEON_AUTH_URL.');
-
     const method = (options.method || 'GET').toUpperCase();
     const isPostLike = ['POST', 'PUT', 'PATCH'].includes(method);
     const hasBody = options.body !== undefined;
     const bodyPayload = hasBody ? options.body : (isPostLike ? {} : undefined);
 
-    let response;
-    try {
-      response = await fetch(`${authUrl}/${path.replace(/^\//, '')}`, {
+    const executeFetch = async (targetBase) => {
+      return fetch(`${targetBase}/${path.replace(/^\//, '')}`, {
         method,
         credentials: 'include',
         headers: {
@@ -59,9 +83,30 @@
         },
         body: bodyPayload !== undefined ? JSON.stringify(bodyPayload) : undefined
       });
+    };
+
+    let response;
+    try {
+      response = await executeFetch(activeAuthUrl);
+      // Nếu local proxy trả về 404/501 (ví dụ dev chạy python -m http.server), tự động fallback sang cloud
+      if ((response.status === 404 || response.status === 501) && activeAuthUrl !== CLOUD_AUTH_URL) {
+        response = await executeFetch(CLOUD_AUTH_URL);
+        activeAuthUrl = CLOUD_AUTH_URL;
+      }
     } catch (error) {
-      recordAuthError(error, { endpoint: path, method });
-      throw error;
+      // Nếu fetch gặp lỗi kết nối và chưa dùng cloud, thử fallback sang cloud
+      if (activeAuthUrl !== CLOUD_AUTH_URL) {
+        try {
+          response = await executeFetch(CLOUD_AUTH_URL);
+          activeAuthUrl = CLOUD_AUTH_URL;
+        } catch (fallbackError) {
+          recordAuthError(fallbackError, { endpoint: path, method, fallback: true });
+          throw fallbackError;
+        }
+      } else {
+        recordAuthError(error, { endpoint: path, method });
+        throw error;
+      }
     }
 
     const payload = await response.json().catch(() => ({}));
@@ -78,47 +123,139 @@
   }
 
   function publishAuthState() {
+    const isAuthed = Boolean(currentUser);
+    document.body.classList.toggle('auth-required', !isAuthed);
+
+    const closeBtn = $('btn-auth-close');
+    if (closeBtn) {
+      closeBtn.style.display = isAuthed ? '' : 'none';
+    }
+
     const accountLabel = $('auth-account-label');
     const accountIcon = $('auth-account-icon');
     const accountButton = $('btn-account');
-    if (accountLabel) accountLabel.textContent = currentUser ? (currentUser.name || 'Tài khoản') : 'Đăng nhập';
-    if (accountIcon) accountIcon.textContent = currentUser ? '✅' : '👤';
-    if (accountButton) accountButton.title = currentUser ? 'Mở tài khoản' : 'Đăng nhập tài khoản';
+    if (accountLabel) accountLabel.textContent = isAuthed ? (currentUser.name || 'Tài khoản') : 'Đăng nhập';
+    if (accountIcon) accountIcon.textContent = isAuthed ? '✅' : '👤';
+    if (accountButton) accountButton.title = isAuthed ? 'Mở tài khoản' : 'Đăng nhập tài khoản';
 
     const loggedOut = $('auth-logged-out');
     const loggedIn = $('auth-logged-in');
-    if (loggedOut) loggedOut.classList.toggle('hidden', Boolean(currentUser));
-    if (loggedIn) loggedIn.classList.toggle('hidden', !currentUser);
+    if (loggedOut) loggedOut.classList.toggle('hidden', isAuthed);
+    if (loggedIn) loggedIn.classList.toggle('hidden', !isAuthed);
     if (currentUser) {
       if ($('auth-user-name')) $('auth-user-name').textContent = currentUser.name || 'Đạo hữu vô danh';
       if ($('auth-user-email')) $('auth-user-email').textContent = currentUser.email || '';
-      if ($('auth-session-status')) $('auth-session-status').textContent = 'Session Neon Auth đang hoạt động.';
+      if ($('auth-session-status')) $('auth-session-status').textContent = 'Phiên Neon Auth đang hoạt động.';
     }
 
     window.dispatchEvent(new CustomEvent('neon-auth-change', { detail: { user: currentUser } }));
   }
 
+  function stopResetCooldown() {
+    if (resetResendTimer) {
+      clearInterval(resetResendTimer);
+      resetResendTimer = null;
+    }
+    resetResendRemaining = 0;
+    const resendBtn = $('btn-auth-resend-reset-otp');
+    if (resendBtn) {
+      resendBtn.disabled = false;
+      resendBtn.textContent = 'Gửi lại mã OTP';
+    }
+  }
+
+  function startResetCooldown(seconds = 30) {
+    stopResetCooldown();
+    resetResendRemaining = seconds;
+    const resendBtn = $('btn-auth-resend-reset-otp');
+    if (!resendBtn) return;
+    const renderBtn = () => {
+      if (!resendBtn) return;
+      if (resetResendRemaining > 0) {
+        resendBtn.disabled = true;
+        resendBtn.textContent = `Gửi lại sau ${resetResendRemaining}s`;
+      } else {
+        stopResetCooldown();
+      }
+    };
+    renderBtn();
+    resetResendTimer = setInterval(() => {
+      resetResendRemaining -= 1;
+      renderBtn();
+    }, 1000);
+  }
+
+  function showForgotStep(step) {
+    const isResetStep = step === 'reset';
+    $('auth-forgot-email-form')?.classList.toggle('hidden', isResetStep);
+    $('auth-forgot-reset-form')?.classList.toggle('hidden', !isResetStep);
+    const noteEl = $('auth-forgot-sent-note');
+    if (isResetStep && noteEl) {
+      const targetEmail = pendingResetEmail || $('auth-forgot-email')?.value.trim() || 'email của bạn';
+      noteEl.textContent = `Nhập mã OTP đã gửi tới ${targetEmail} (kiểm tra cả mục Thư rác/Spam) và đặt mật khẩu mới.`;
+    }
+    if (isResetStep) $('auth-reset-otp')?.focus();
+    else $('auth-forgot-email')?.focus();
+  }
+
   function setMode(mode) {
-    authMode = mode === 'signup' ? 'signup' : 'signin';
+    authMode = mode === 'signup' ? 'signup' : (mode === 'forgot' ? 'forgot' : 'signin');
     const isSignup = authMode === 'signup';
-    $('btn-auth-signin-mode')?.classList.toggle('active', !isSignup);
-    $('btn-auth-signup-mode')?.classList.toggle('active', isSignup);
+    const isForgot = authMode === 'forgot';
+    const isSignin = authMode === 'signin';
+
+    const signinTab = $('btn-auth-signin-mode');
+    const signupTab = $('btn-auth-signup-mode');
+    signinTab?.classList.toggle('active', isSignin);
+    signupTab?.classList.toggle('active', isSignup);
+    signinTab?.setAttribute('aria-selected', isSignin ? 'true' : 'false');
+    signupTab?.setAttribute('aria-selected', isSignup ? 'true' : 'false');
+
+    $('auth-form')?.classList.toggle('hidden', isForgot);
+    $('auth-forgot-section')?.classList.toggle('hidden', !isForgot);
     $('auth-name-field')?.classList.toggle('hidden', !isSignup);
+    $('auth-forgot-link-row')?.classList.toggle('hidden', !isSignin);
+
     const submit = $('btn-auth-submit');
     if (submit) submit.textContent = isSignup ? 'Tạo tài khoản' : 'Đăng nhập';
     const password = $('auth-password');
     if (password) password.autocomplete = isSignup ? 'new-password' : 'current-password';
     $('auth-verify-section')?.classList.add('hidden');
     setStatus('');
+
+    if (isForgot) {
+      const signInEmail = $('auth-email')?.value.trim() || '';
+      const forgotEmailInput = $('auth-forgot-email');
+      if (forgotEmailInput && !forgotEmailInput.value.trim() && signInEmail) {
+        forgotEmailInput.value = signInEmail;
+      }
+      if ($('auth-reset-otp')) $('auth-reset-otp').value = '';
+      if ($('auth-reset-password')) $('auth-reset-password').value = '';
+      if ($('auth-reset-password-confirm')) $('auth-reset-password-confirm').value = '';
+      showForgotStep('email');
+    } else {
+      stopResetCooldown();
+    }
   }
 
   function openModal() {
     $('auth-modal')?.classList.remove('hidden');
+    const closeBtn = $('btn-auth-close');
+    if (closeBtn) {
+      closeBtn.style.display = currentUser ? '' : 'none';
+    }
     if (currentUser) publishAuthState();
+    else if (authMode === 'forgot') $('auth-forgot-email')?.focus();
     else $('auth-email')?.focus();
   }
 
-  function closeModal() {
+  function closeModal(force = false) {
+    // Bắt buộc đăng nhập: không thể đóng modal khi chưa có tài khoản
+    if (!currentUser && !force) {
+      setStatus('Cõi Tu Tiên yêu cầu đạo hữu đăng nhập trước khi bước vào tiên đồ.', 'warning');
+      return;
+    }
+    stopResetCooldown();
     $('auth-modal')?.classList.add('hidden');
   }
 
@@ -127,7 +264,6 @@
       const payload = await authRequest('get-session');
       currentUser = extractUser(payload);
     } catch (error) {
-      // A missing session is normal. Avoid showing an error before the user opens the modal.
       currentUser = null;
       console.info('Neon Auth session chưa sẵn sàng:', error.message);
     }
@@ -155,7 +291,7 @@
       submit.disabled = true;
       submit.textContent = authMode === 'signup' ? 'Đang lập đạo...' : 'Đang đăng nhập...';
     }
-    setStatus('Đang kết nối Neon Auth...', 'loading');
+    setStatus('Đang kết nối máy chủ xác thực...', 'loading');
 
     try {
       const path = authMode === 'signup' ? 'sign-up/email' : 'sign-in/email';
@@ -163,25 +299,123 @@
         ? { email, password, name }
         : { email, password, rememberMe: true };
       const payload = await authRequest(path, { method: 'POST', body });
-      // Khi bật Verify at Sign-up, API có thể tạo user nhưng chưa tạo session.
       currentUser = payload?.session ? extractUser(payload) : await refreshSession();
       publishAuthState();
 
       if (!currentUser && authMode === 'signup') {
         pendingVerificationEmail = email;
         $('auth-verify-section')?.classList.remove('hidden');
-        setStatus('Đăng ký thành công. Hãy xác minh email rồi đăng nhập.', 'success');
+        setStatus('Đăng ký thành công. Hãy kiểm tra xác minh email rồi đăng nhập.', 'success');
         return;
       }
       if (!currentUser) throw new Error('Đăng nhập thành công nhưng chưa nhận được session.');
       setStatus(authMode === 'signup' ? 'Tạo tài khoản thành công!' : 'Đăng nhập thành công!', 'success');
-      setTimeout(closeModal, 700);
+      setTimeout(() => closeModal(true), 700);
     } catch (error) {
       setStatus(getNetworkErrorMessage(error), 'error');
     } finally {
       if (submit) {
         submit.disabled = false;
         submit.textContent = authMode === 'signup' ? 'Tạo tài khoản' : 'Đăng nhập';
+      }
+    }
+  }
+
+  async function requestPasswordReset(isResend = false) {
+    const email = (isResend ? (pendingResetEmail || $('auth-forgot-email')?.value) : $('auth-forgot-email')?.value || '').trim();
+    if (!email || !email.includes('@')) {
+      setStatus('Vui lòng nhập địa chỉ email hợp lệ.', 'error');
+      $('auth-forgot-email')?.focus();
+      return;
+    }
+
+    const sendBtn = $('btn-auth-send-reset-otp');
+    const resendBtn = $('btn-auth-resend-reset-otp');
+    if (sendBtn && !isResend) {
+      sendBtn.disabled = true;
+      sendBtn.textContent = 'Đang gửi mã OTP...';
+    }
+    if (resendBtn && isResend) {
+      resendBtn.disabled = true;
+    }
+    setStatus('Đang yêu cầu gửi mã OTP đặt lại mật khẩu...', 'loading');
+
+    try {
+      await authRequest('email-otp/request-password-reset', {
+        method: 'POST',
+        body: { email }
+      });
+      pendingResetEmail = email;
+      showForgotStep('reset');
+      startResetCooldown(30);
+      setStatus(`Đã gửi mã OTP tới ${email}. Vui lòng kiểm tra email và đặt mật khẩu mới.`, 'success');
+    } catch (error) {
+      setStatus(getNetworkErrorMessage(error), 'error');
+      if (resendBtn && isResend) resendBtn.disabled = false;
+    } finally {
+      if (sendBtn && !isResend) {
+        sendBtn.disabled = false;
+        sendBtn.textContent = '📩 Gửi mã OTP khôi phục';
+      }
+    }
+  }
+
+  async function submitPasswordReset(event) {
+    event.preventDefault();
+    const email = (pendingResetEmail || $('auth-forgot-email')?.value || '').trim();
+    const otp = ($('auth-reset-otp')?.value || '').trim();
+    const newPassword = $('auth-reset-password')?.value || '';
+    const confirmPassword = $('auth-reset-password-confirm')?.value || '';
+
+    if (!email || !email.includes('@')) {
+      setStatus('Vui lòng nhập email tài khoản.', 'error');
+      showForgotStep('email');
+      return;
+    }
+    if (!otp) {
+      setStatus('Vui lòng nhập mã OTP đã gửi về email.', 'error');
+      $('auth-reset-otp')?.focus();
+      return;
+    }
+    if (newPassword.length < 8) {
+      setStatus('Mật khẩu mới cần ít nhất 8 ký tự.', 'error');
+      $('auth-reset-password')?.focus();
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      setStatus('Mật khẩu xác nhận chưa trùng khớp.', 'error');
+      $('auth-reset-password-confirm')?.focus();
+      return;
+    }
+
+    const submitBtn = $('btn-auth-reset-submit');
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Đang cập nhật mật khẩu...';
+    }
+    setStatus('Đang xác minh OTP và đổi mật khẩu...', 'loading');
+
+    try {
+      await authRequest('email-otp/reset-password', {
+        method: 'POST',
+        body: { email, otp, password: newPassword }
+      });
+      pendingResetEmail = '';
+      stopResetCooldown();
+      if ($('auth-reset-otp')) $('auth-reset-otp').value = '';
+      if ($('auth-reset-password')) $('auth-reset-password').value = '';
+      if ($('auth-reset-password-confirm')) $('auth-reset-password-confirm').value = '';
+      setMode('signin');
+      if ($('auth-email')) $('auth-email').value = email;
+      if ($('auth-password')) $('auth-password').value = '';
+      setStatus('Đặt lại mật khẩu thành công! Mời đạo hữu đăng nhập bằng mật khẩu mới.', 'success');
+      $('auth-password')?.focus();
+    } catch (error) {
+      setStatus(getNetworkErrorMessage(error), 'error');
+    } finally {
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = '🔓 Xác nhận đổi mật khẩu';
       }
     }
   }
@@ -220,31 +454,63 @@
     if (button) button.disabled = true;
     try {
       await authRequest('sign-out', { method: 'POST' });
+    } catch (error) {
+      console.warn('Đăng xuất Neon Auth:', error.message);
+    } finally {
       currentUser = null;
+      pendingResetEmail = '';
       publishAuthState();
       setMode('signin');
-      setStatus('Đã đăng xuất.', 'success');
-    } catch (error) {
-      const status = $('auth-session-status');
-      if (status) status.textContent = error.message || 'Đăng xuất thất bại.';
-    } finally {
+      openModal();
+      setStatus('Đã đăng xuất tài khoản.', 'success');
       if (button) button.disabled = false;
     }
   }
 
   document.addEventListener('DOMContentLoaded', () => {
     $('btn-account')?.addEventListener('click', openModal);
-    $('btn-auth-close')?.addEventListener('click', closeModal);
+    $('btn-auth-close')?.addEventListener('click', () => closeModal());
     $('btn-auth-signin-mode')?.addEventListener('click', () => setMode('signin'));
     $('btn-auth-signup-mode')?.addEventListener('click', () => setMode('signup'));
+    $('btn-auth-forgot-mode')?.addEventListener('click', () => setMode('forgot'));
+    $('btn-auth-back-signin')?.addEventListener('click', () => setMode('signin'));
+    $('btn-auth-change-reset-email')?.addEventListener('click', () => {
+      setStatus('');
+      showForgotStep('email');
+    });
+    $('btn-auth-have-otp')?.addEventListener('click', () => {
+      const email = $('auth-forgot-email')?.value.trim() || '';
+      if (!email || !email.includes('@')) {
+        setStatus('Vui lòng nhập email tài khoản trước khi nhập mã OTP.', 'warning');
+        $('auth-forgot-email')?.focus();
+        return;
+      }
+      pendingResetEmail = email;
+      setStatus('');
+      showForgotStep('reset');
+    });
+    $('auth-forgot-email-form')?.addEventListener('submit', event => {
+      event.preventDefault();
+      requestPasswordReset(false);
+    });
+    $('btn-auth-resend-reset-otp')?.addEventListener('click', () => requestPasswordReset(true));
+    $('auth-forgot-reset-form')?.addEventListener('submit', submitPasswordReset);
     $('auth-form')?.addEventListener('submit', submitAuth);
     $('btn-auth-verify')?.addEventListener('click', verifyEmail);
     $('btn-auth-signout')?.addEventListener('click', signOut);
     $('auth-modal')?.addEventListener('click', event => {
-      if (event.target.id === 'auth-modal') closeModal();
+      // Chỉ cho phép đóng khi click ra ngoài nếu ĐÃ đăng nhập
+      if (event.target.id === 'auth-modal' && currentUser) {
+        closeModal();
+      }
     });
     setMode('signin');
-    refreshSession();
+    refreshSession().then(user => {
+      if (!user) {
+        document.body.classList.add('auth-required');
+        openModal();
+      }
+    });
   });
 
   window.neonAuth = {

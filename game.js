@@ -400,7 +400,29 @@
     }
   };
 
-  function drawPixelSprite(ctx, sprite, x, y, scale = 3, flipH = false, flashColor = null) {
+  function drawPixelSprite(ctx, sprite, x, y, scale = 3, flipH = false, flashColor = null, img = null) {
+    if (img && img.complete && img.naturalWidth > 0) {
+      ctx.save();
+      const targetW = sprite ? sprite.w * scale : 96;
+      const aspect = img.naturalHeight / img.naturalWidth;
+      const targetH = sprite ? (sprite.h * scale) : (targetW * aspect);
+      const yOffset = (sprite && targetH > sprite.h * scale) ? (sprite.h * scale - targetH) : 0;
+      if (flipH) {
+        ctx.translate(x + targetW, y + yOffset);
+        ctx.scale(-1, 1);
+      } else {
+        ctx.translate(x, y + yOffset);
+      }
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(img, 0, 0, targetW, targetH);
+      if (flashColor) {
+        ctx.globalCompositeOperation = 'source-atop';
+        ctx.fillStyle = flashColor;
+        ctx.fillRect(0, 0, targetW, targetH);
+      }
+      ctx.restore();
+      return;
+    }
     if (!sprite || !sprite.data) return;
     ctx.save();
     if (flipH) {
@@ -1281,6 +1303,96 @@
       "............"
     ]
   },
+  pill_tienlinh: {
+    w: 12, h: 12,
+    palette: { '.': null, 'C': '#06b6d4', 'L': '#a5f3fc', 'W': '#ffffff', 'G': '#fbbf24' },
+    data: [
+      "....GGGG....",
+      "..CCLLLLCC..",
+      ".CLLWWWWLLC.",
+      ".CLWWGGWWLC.",
+      "CCLWGWWGWLCC",
+      "CCLWGGGGWLCC",
+      "CCLWGWWGWLCC",
+      ".CLWWGGWWLC.",
+      ".CLLWWWWLLC.",
+      "..CCLLLLCC..",
+      "....GGGG....",
+      "............"
+    ]
+  },
+  pill_kimtien: {
+    w: 12, h: 12,
+    palette: { '.': null, 'G': '#f59e0b', 'Y': '#fef08a', 'W': '#ffffff', 'O': '#b45309' },
+    data: [
+      "...GGGGGG...",
+      "..GYYYYYYG..",
+      ".GYWWWWWWYG.",
+      "GGYWGGGGWYGG",
+      "GYWGWWWWGWYG",
+      "GYWGGWWGGWYG",
+      "GYWGWWWWGWYG",
+      "GGYWGGGGWYGG",
+      ".GYWWWWWWYG.",
+      "..GOOOOOOG..",
+      "...GGGGGG...",
+      "............"
+    ]
+  },
+  pill_thaiat: {
+    w: 12, h: 12,
+    palette: { '.': null, 'E': '#10b981', 'M': '#6ee7b7', 'W': '#ffffff', 'G': '#facc15' },
+    data: [
+      "....E..E....",
+      "..EEMMMMEE..",
+      ".EMWWWWWWME.",
+      "EMWGGGGGGWME",
+      "EMWGWWWWGWME",
+      ".MWGWWWWGWM.",
+      "EMWGWWWWGWME",
+      "EMWGGGGGGWME",
+      ".EMWWWWWWME.",
+      "..EEMMMMEE..",
+      "....E..E....",
+      "............"
+    ]
+  },
+  pill_daila: {
+    w: 12, h: 12,
+    palette: { '.': null, 'P': '#a855f7', 'V': '#e9d5ff', 'G': '#fbbf24', 'W': '#ffffff' },
+    data: [
+      "...PPPPPP...",
+      "..PVGGGGVP..",
+      ".PVGWWWWGVP.",
+      "PPVGWWWWGVPP",
+      "PVGWPPPPWGVP",
+      "PVGWPWWPWGVP",
+      "PVGWPPPPWGVP",
+      "PPVGWWWWGVPP",
+      ".PVGWWWWGVP.",
+      "..PVGGGGVP..",
+      "...PPPPPP...",
+      "............"
+    ]
+  },
+  pill_daoto: {
+    w: 12, h: 12,
+    palette: { '.': null, 'D': '#0f172a', 'G': '#fbbf24', 'C': '#38bdf8', 'W': '#ffffff', 'R': '#f43f5e' },
+    data: [
+      "....GGGG....",
+      "..GGWWWWGG..",
+      ".GWCCCCCCWG.",
+      ".GWCWWWWCWG.",
+      "GGWCRWWRCWGG",
+      "GWCWGGGGWCWG",
+      "GGWCRWWRCWGG",
+      ".GWCWWWWCWG.",
+      ".GWCCCCCCWG.",
+      "..GGWWWWGG..",
+      "....GGGG....",
+      "............"
+    ]
+  },
 
   // --- 5. PHÙ LỤC (8) ---
   talisman_don_dia: {
@@ -1761,9 +1873,8 @@
   }
   };
 
-  function getItemPixelSvg(itemId, size = 20) {
-    const sprite = ITEM_PIXEL_SPRITES[itemId];
-    if (!sprite) return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 12 12" width="${size}" height="${size}" class="item-pixel-icon"><rect width="12" height="12" fill="#64748b"/></svg>`;
+  function renderPixelMatrixSvg(sprite, size = 20, cls = 'item-pixel-icon') {
+    if (!sprite) return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 12 12" width="${size}" height="${size}" class="${cls}"><rect width="12" height="12" fill="#64748b"/></svg>`;
     const { w, h, palette, data } = sprite;
     let rects = '';
     for (let y = 0; y < h; y++) {
@@ -1786,7 +1897,258 @@
         rects += `<rect x="${startX}" y="${y}" width="${w - startX}" height="1" fill="${currentColor}"/>`;
       }
     }
-    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${size}" height="${size}" shape-rendering="crispEdges" class="item-pixel-icon">${rects}</svg>`;
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${size}" height="${size}" shape-rendering="crispEdges" class="${cls}">${rects}</svg>`;
+  }
+
+  function getProceduralItemPixelSvg(itemId, size = 20) {
+    return renderPixelMatrixSvg(ITEM_PIXEL_SPRITES[itemId], size, 'item-pixel-icon');
+  }
+
+  const TRAVELER_PIXEL_PORTRAITS = {
+    traveler_co_cao: {
+      w: 12, h: 12,
+      palette: { '.': null, 'R': '#ea580c', 'O': '#fb923c', 'W': '#fff7ed', 'S': '#fde68a', 'E': '#10b981', 'P': '#ec4899', 'K': '#1e293b' },
+      data: [
+        ".OO......OO.",
+        "ORRO....ORRO",
+        "ORRRRRRRRROO",
+        "RRRRRRRRRRRR",
+        "RRSSSSSSSSRR",
+        "RRSEWSSWESRR",
+        "RRSSSSSSSSRR",
+        "RRRKKPPKKRRR",
+        "..PPPPPPPP..",
+        ".PPPPWWPPPP.",
+        ".PPPPPPPPPP.",
+        "............"
+      ]
+    },
+    traveler_sep_tung: {
+      w: 12, h: 12,
+      palette: { '.': null, 'Y': '#facc15', 'H': '#fef08a', 'S': '#fed7aa', 'G': '#0f172a', 'C': '#38bdf8', 'R': '#dc2626', 'W': '#f8fafc' },
+      data: [
+        "..HHHHHHHH..",
+        ".YYYYYYYYYY.",
+        "YYYYYYYYYYYY",
+        ".SSSSSSSSSS.",
+        ".SGGGGGGGGS.",
+        ".SGGCSSGGCS.",
+        ".SSSSSSSSSS.",
+        "..SSRRRRSS..",
+        ".RRRRWWRRRR.",
+        ".RRRRWWRRRR.",
+        ".RRRRRRRRRR.",
+        "............"
+      ]
+    },
+    traveler_ma_su_huynh: {
+      w: 12, h: 12,
+      palette: { '.': null, 'H': '#475569', 'S': '#fed7aa', 'E': '#0f172a', 'B': '#1e293b', 'W': '#f8fafc', 'C': '#38bdf8', 'R': '#f97316' },
+      data: [
+        "...HHHHHH...",
+        "..HHHHHHHH..",
+        "..HHHHHHHH..",
+        "..SSSSSSSS..",
+        "..SESSSSES..",
+        "..SSSSSSSS..",
+        "...BBBBBB...",
+        ".BBBBWCWBBB.",
+        ".BBBBBBBBBB.",
+        ".BBBR..RBBB.",
+        "............",
+        "............"
+      ]
+    },
+    traveler_cuu_ty_to: {
+      w: 12, h: 12,
+      palette: { '.': null, 'K': '#1e293b', 'R': '#ef4444', 'S': '#fde68a', 'G': '#94a3b8', 'Y': '#facc15', 'W': '#ffffff' },
+      data: [
+        "..KKKKKKKK..",
+        ".RRRRRRRRRR.",
+        ".KKKKKKKKKK.",
+        ".SSSSSSSSSS.",
+        ".SGGSSSSGGS.",
+        ".SGWSGGSWGS.",
+        ".SSSSSSSSSS.",
+        "..WYYYYYYW..",
+        ".WWWWWWWWWW.",
+        ".WWYYYYYYWW.",
+        "............",
+        "............"
+      ]
+    },
+    traveler_ly_tieu_kiem: {
+      w: 12, h: 12,
+      palette: { '.': null, 'K': '#0f172a', 'S': '#fdba74', 'Y': '#facc15', 'B': '#1e293b', 'W': '#ffffff' },
+      data: [
+        "..KKKKKKKK..",
+        ".KKKKKKKKKK.",
+        ".KKKKKKKKKK.",
+        "..SSSSSSSS..",
+        "..SKSSSSKS..",
+        "..SSSSSSSS..",
+        "...YYYYYY...",
+        ".YYYBYYBYYY.",
+        ".YYYBYYBYYY.",
+        ".YYYYYYYYYY.",
+        "............",
+        "............"
+      ]
+    },
+    traveler_thuy_tien: {
+      w: 12, h: 12,
+      palette: { '.': null, 'G': '#fbbf24', 'C': '#38bdf8', 'K': '#3b2f2f', 'S': '#ffedd5', 'E': '#0f172a', 'T': '#10b981', 'W': '#ffffff' },
+      data: [
+        "...GGCCGG...",
+        "..KKKKKKKK..",
+        ".KKKKKKKKKK.",
+        ".KKSSSSSSKK.",
+        ".KKSEWWESKK.",
+        ".KKSSSSSSKK.",
+        "..TTTTTTTT..",
+        ".TTTTGGTTTT.",
+        ".TTTTTTTTTT.",
+        ".TTTTTTTTTT.",
+        "............",
+        "............"
+      ]
+    },
+    traveler_truong_con: {
+      w: 12, h: 12,
+      palette: { '.': null, 'K': '#1e293b', 'S': '#fdba74', 'G': '#facc15', 'Y': '#fde047', 'B': '#0f172a', 'W': '#e2e8f0' },
+      data: [
+        "...KKKKKK...",
+        "..KKKKKKKK..",
+        "..SSSSSSSS..",
+        "..SBSSSSBS..",
+        "..SSKSSKSS..",
+        "...BBBBBB...",
+        "..BGGGGYYB..",
+        ".BBGYYYYGBB.",
+        ".BBBGGGGGBB.",
+        ".BBBBBBBBBB.",
+        "............",
+        "............"
+      ]
+    },
+    traveler_linh_nhi: {
+      w: 12, h: 12,
+      palette: { '.': null, 'K': '#1e293b', 'G': '#34d399', 'S': '#ffedd5', 'E': '#0f172a', 'B': '#10b981' },
+      data: [
+        "..GGKKKKGG..",
+        ".KKKKKKKKKK.",
+        ".KKSSSSSSKK.",
+        ".KKSESSESKK.",
+        ".KKSSSSSSKK.",
+        "..BBBBBBBB..",
+        ".BBBBBBBBBB.",
+        "............",
+        "............",
+        "............",
+        "............",
+        "............"
+      ]
+    },
+    traveler_mac_van: {
+      w: 12, h: 12,
+      palette: { '.': null, 'K': '#0f172a', 'S': '#fed7aa', 'E': '#38bdf8', 'B': '#334155', 'C': '#94a3b8' },
+      data: [
+        "...KKKKKK...",
+        "..KKKKKKKK..",
+        "..SSSSSSSS..",
+        "..SESSSSES..",
+        "..SSSSSSSS..",
+        ".BBBBCCBBBB.",
+        ".BBBBCCBBBB.",
+        "............",
+        "............",
+        "............",
+        "............",
+        "............"
+      ]
+    },
+    traveler_thanh_lien: {
+      w: 12, h: 12,
+      palette: { '.': null, 'K': '#0f172a', 'C': '#67e8f9', 'S': '#ffedd5', 'E': '#0f172a', 'W': '#e0f2fe' },
+      data: [
+        "...CCCCCC...",
+        "..KKKKKKKK..",
+        ".KKSSSSSSKK.",
+        ".KKSESSESKK.",
+        ".KKSSSSSSKK.",
+        ".WWWWCCWWWW.",
+        ".WWWWWWWWWW.",
+        "............",
+        "............",
+        "............",
+        "............",
+        "............"
+      ]
+    },
+    traveler_huyet_sat: {
+      w: 12, h: 12,
+      palette: { '.': null, 'W': '#cbd5e1', 'S': '#e2e8f0', 'R': '#ef4444', 'D': '#7f1d1d', 'K': '#090d16' },
+      data: [
+        "...WWWWWW...",
+        "..WWWWWWWW..",
+        "..SSSSSSSS..",
+        "..SRSSSSRS..",
+        "..SSSSSSSS..",
+        ".DDDDKKDDDD.",
+        ".DDDDDDDDDD.",
+        "............",
+        "............",
+        "............",
+        "............",
+        "............"
+      ]
+    },
+    traveler_tinh_ha: {
+      w: 12, h: 12,
+      palette: { '.': null, 'W': '#f8fafc', 'P': '#6366f1', 'Y': '#facc15', 'S': '#fed7aa', 'E': '#a855f7' },
+      data: [
+        "...WWWWWW...",
+        "..WWWWWWWW..",
+        "..SSSSSSSS..",
+        "..SESSSSES..",
+        "..SSSSSSSS..",
+        ".PPPPYYPPPP.",
+        ".PPPPPPPPPP.",
+        "............",
+        "............",
+        "............",
+        "............",
+        "............"
+      ]
+    }
+  };
+
+  const NPC_PNG_PORTRAITS = new Set([
+    'traveler_co_cao',
+    'traveler_sep_tung',
+    'traveler_truong_con',
+    'traveler_truong_giang',
+    'traveler_ma_su_huynh',
+    'traveler_cuu_ty_to',
+    'traveler_ly_tieu_kiem',
+    'traveler_thuy_tien'
+  ]);
+
+  function getTravelerPortraitSvg(travelerId, size = 80) {
+    if (NPC_PNG_PORTRAITS.has(travelerId)) {
+      return `<img src="assets/npcs/${travelerId}.png" width="${size}" height="${size}" class="traveler-pixel-portrait" alt="${travelerId}" style="width:${size}px;height:${size}px;object-fit:cover;border-radius:3px;">`;
+    }
+    const sprite = TRAVELER_PIXEL_PORTRAITS[travelerId] || TRAVELER_PIXEL_PORTRAITS.traveler_linh_nhi;
+    return renderPixelMatrixSvg(sprite, size, 'traveler-pixel-portrait');
+  }
+
+  const PROCEDURAL_SVG_ITEMS = new Set(['pill_tienlinh', 'pill_kimtien', 'pill_thaiat', 'pill_daila', 'pill_daoto']);
+
+  function getItemPixelSvg(itemId, size = 20) {
+    if (PROCEDURAL_SVG_ITEMS.has(itemId)) {
+      return getProceduralItemPixelSvg(itemId, size);
+    }
+    return `<img src="assets/items/${itemId}.png" width="${size}" height="${size}" class="item-pixel-icon" style="image-rendering: pixelated; vertical-align: middle; object-fit: contain;" alt="${itemId}">`;
   }
 
   function drawProceduralLightning(ctx, x1, y1, x2, y2, branches = 3, color = '#38bdf8', width = 3) {
@@ -2036,84 +2398,117 @@
   // 3. GAME DATA (CẢNH GIỚI, LINH CĂN, THỂ CHẤT, KIM THỦ CHỈ, THẾ GIỚI)
   // ==========================================================================
   const REALMS = [
-    // Luyện Khí 1 -> 10
-    { id: 'lk_1', name: 'Luyện Khí Tầng 1', major: 'Luyện Khí', minor: 'Tầng 1', maxExp: 100, hp: 150, mp: 60, atk: 25, def: 12, spd: 15, lifespan: 100, rate: 0.95 },
-    { id: 'lk_2', name: 'Luyện Khí Tầng 2', major: 'Luyện Khí', minor: 'Tầng 2', maxExp: 220, hp: 200, mp: 85, atk: 35, def: 18, spd: 18, lifespan: 100, rate: 0.92 },
-    { id: 'lk_3', name: 'Luyện Khí Tầng 3', major: 'Luyện Khí', minor: 'Tầng 3', maxExp: 380, hp: 260, mp: 110, atk: 48, def: 25, spd: 22, lifespan: 100, rate: 0.90 },
-    { id: 'lk_4', name: 'Luyện Khí Tầng 4', major: 'Luyện Khí', minor: 'Tầng 4', maxExp: 600, hp: 340, mp: 140, atk: 65, def: 34, spd: 26, lifespan: 100, rate: 0.88 },
-    { id: 'lk_5', name: 'Luyện Khí Tầng 5', major: 'Luyện Khí', minor: 'Tầng 5', maxExp: 900, hp: 440, mp: 180, atk: 85, def: 45, spd: 30, lifespan: 105, rate: 0.85 },
-    { id: 'lk_6', name: 'Luyện Khí Tầng 6', major: 'Luyện Khí', minor: 'Tầng 6', maxExp: 1300, hp: 560, mp: 230, atk: 110, def: 58, spd: 35, lifespan: 105, rate: 0.82 },
-    { id: 'lk_7', name: 'Luyện Khí Tầng 7', major: 'Luyện Khí', minor: 'Tầng 7', maxExp: 1800, hp: 700, mp: 290, atk: 140, def: 74, spd: 40, lifespan: 110, rate: 0.80 },
-    { id: 'lk_8', name: 'Luyện Khí Tầng 8', major: 'Luyện Khí', minor: 'Tầng 8', maxExp: 2500, hp: 860, mp: 360, atk: 180, def: 95, spd: 46, lifespan: 110, rate: 0.76 },
-    { id: 'lk_9', name: 'Luyện Khí Tầng 9', major: 'Luyện Khí', minor: 'Tầng 9', maxExp: 3400, hp: 1050, mp: 450, atk: 230, def: 120, spd: 52, lifespan: 115, rate: 0.72 },
-    { id: 'lk_10', name: 'Luyện Khí Đỉnh Phong', major: 'Luyện Khí', minor: 'Đỉnh Phong', maxExp: 5000, hp: 1300, mp: 560, atk: 290, def: 155, spd: 60, lifespan: 120, rate: 0.60, isMajorBreakthrough: true, pillNeeded: 'Trúc Cơ Đan' },
+    // ==================== NHÂN GIỚI (HẠ GIỚI) ====================
+    // 1. Luyện Khí (1 -> 10 tầng thiết lập cổ, 13 tầng bản truyện)
+    { id: 'lk_1', name: 'Luyện Khí Tầng 1', major: 'Luyện Khí', minor: 'Tầng 1', plane: 'nhan_gioi', planeName: 'Nhân Giới', featureUnlock: 'Dẫn Khí Nhập Thể', maxExp: 100, hp: 150, mp: 60, atk: 25, def: 12, spd: 15, lifespan: 100, rate: 0.95 },
+    { id: 'lk_2', name: 'Luyện Khí Tầng 2', major: 'Luyện Khí', minor: 'Tầng 2', plane: 'nhan_gioi', planeName: 'Nhân Giới', maxExp: 220, hp: 200, mp: 85, atk: 35, def: 18, spd: 18, lifespan: 100, rate: 0.92 },
+    { id: 'lk_3', name: 'Luyện Khí Tầng 3', major: 'Luyện Khí', minor: 'Tầng 3', plane: 'nhan_gioi', planeName: 'Nhân Giới', maxExp: 380, hp: 260, mp: 110, atk: 48, def: 25, spd: 22, lifespan: 100, rate: 0.90 },
+    { id: 'lk_4', name: 'Luyện Khí Tầng 4', major: 'Luyện Khí', minor: 'Tầng 4', plane: 'nhan_gioi', planeName: 'Nhân Giới', maxExp: 600, hp: 340, mp: 140, atk: 65, def: 34, spd: 26, lifespan: 100, rate: 0.88 },
+    { id: 'lk_5', name: 'Luyện Khí Tầng 5', major: 'Luyện Khí', minor: 'Tầng 5', plane: 'nhan_gioi', planeName: 'Nhân Giới', maxExp: 900, hp: 440, mp: 180, atk: 85, def: 45, spd: 30, lifespan: 105, rate: 0.85 },
+    { id: 'lk_6', name: 'Luyện Khí Tầng 6', major: 'Luyện Khí', minor: 'Tầng 6', plane: 'nhan_gioi', planeName: 'Nhân Giới', maxExp: 1300, hp: 560, mp: 230, atk: 110, def: 58, spd: 35, lifespan: 105, rate: 0.82 },
+    { id: 'lk_7', name: 'Luyện Khí Tầng 7', major: 'Luyện Khí', minor: 'Tầng 7', plane: 'nhan_gioi', planeName: 'Nhân Giới', maxExp: 1800, hp: 700, mp: 290, atk: 140, def: 74, spd: 40, lifespan: 110, rate: 0.80 },
+    { id: 'lk_8', name: 'Luyện Khí Tầng 8', major: 'Luyện Khí', minor: 'Tầng 8', plane: 'nhan_gioi', planeName: 'Nhân Giới', maxExp: 2500, hp: 860, mp: 360, atk: 180, def: 95, spd: 46, lifespan: 110, rate: 0.76 },
+    { id: 'lk_9', name: 'Luyện Khí Tầng 9', major: 'Luyện Khí', minor: 'Tầng 9', plane: 'nhan_gioi', planeName: 'Nhân Giới', maxExp: 3400, hp: 1050, mp: 450, atk: 230, def: 120, spd: 52, lifespan: 115, rate: 0.72 },
+    { id: 'lk_10', name: 'Luyện Khí Đỉnh Phong', major: 'Luyện Khí', minor: 'Đỉnh Phong', plane: 'nhan_gioi', planeName: 'Nhân Giới', maxExp: 5000, hp: 1300, mp: 560, atk: 290, def: 155, spd: 60, lifespan: 120, rate: 0.60, isMajorBreakthrough: true, pillNeeded: 'Trúc Cơ Đan' },
 
-    // Trúc Cơ
-    { id: 'tc_1', name: 'Trúc Cơ Sơ Kỳ', major: 'Trúc Cơ', minor: 'Sơ Kỳ', maxExp: 8000, hp: 2000, mp: 800, atk: 420, def: 230, spd: 75, lifespan: 200, rate: 0.70 },
-    { id: 'tc_2', name: 'Trúc Cơ Trung Kỳ', major: 'Trúc Cơ', minor: 'Trung Kỳ', maxExp: 13000, hp: 3000, mp: 1200, atk: 600, def: 330, spd: 90, lifespan: 220, rate: 0.65 },
-    { id: 'tc_3', name: 'Trúc Cơ Hậu Kỳ', major: 'Trúc Cơ', minor: 'Hậu Kỳ', maxExp: 20000, hp: 4400, mp: 1700, atk: 850, def: 470, spd: 110, lifespan: 240, rate: 0.60 },
-    { id: 'tc_4', name: 'Trúc Cơ Đỉnh Phong', major: 'Trúc Cơ', minor: 'Đỉnh Phong', maxExp: 32000, hp: 6200, mp: 2400, atk: 1200, def: 650, spd: 135, lifespan: 260, rate: 0.50, isMajorBreakthrough: true, pillNeeded: 'Kim Đan Hóa Thần Hoàn' },
+    // 2. Trúc Cơ (Thoát thai hoán cốt, ngưng tụ chân nguyên)
+    { id: 'tc_1', name: 'Trúc Cơ Sơ Kỳ', major: 'Trúc Cơ', minor: 'Sơ Kỳ', plane: 'nhan_gioi', planeName: 'Nhân Giới', featureUnlock: 'Ngự Khí Phi Hành (-30% lộ phí)', maxExp: 8000, hp: 2000, mp: 800, atk: 420, def: 230, spd: 75, lifespan: 200, rate: 0.70 },
+    { id: 'tc_2', name: 'Trúc Cơ Trung Kỳ', major: 'Trúc Cơ', minor: 'Trung Kỳ', plane: 'nhan_gioi', planeName: 'Nhân Giới', maxExp: 13000, hp: 3000, mp: 1200, atk: 600, def: 330, spd: 90, lifespan: 220, rate: 0.65 },
+    { id: 'tc_3', name: 'Trúc Cơ Hậu Kỳ', major: 'Trúc Cơ', minor: 'Hậu Kỳ', plane: 'nhan_gioi', planeName: 'Nhân Giới', maxExp: 20000, hp: 4400, mp: 1700, atk: 850, def: 470, spd: 110, lifespan: 240, rate: 0.60 },
+    { id: 'tc_4', name: 'Trúc Cơ Đỉnh Phong', major: 'Trúc Cơ', minor: 'Đỉnh Phong', plane: 'nhan_gioi', planeName: 'Nhân Giới', maxExp: 32000, hp: 6200, mp: 2400, atk: 1200, def: 650, spd: 135, lifespan: 260, rate: 0.50, isMajorBreakthrough: true, pillNeeded: 'Kim Đan Hóa Thần Hoàn' },
 
-    // Kim Đan
-    { id: 'kd_1', name: 'Kim Đan Sơ Kỳ', major: 'Kim Đan', minor: 'Sơ Kỳ', maxExp: 50000, hp: 9500, mp: 3500, atk: 1800, def: 980, spd: 165, lifespan: 500, rate: 0.60 },
-    { id: 'kd_2', name: 'Kim Đan Trung Kỳ', major: 'Kim Đan', minor: 'Trung Kỳ', maxExp: 78000, hp: 14000, mp: 5000, atk: 2600, def: 1400, spd: 200, lifespan: 550, rate: 0.55 },
-    { id: 'kd_3', name: 'Kim Đan Hậu Kỳ', major: 'Kim Đan', minor: 'Hậu Kỳ', maxExp: 120000, hp: 20000, mp: 7000, atk: 3700, def: 2000, spd: 240, lifespan: 600, rate: 0.50 },
-    { id: 'kd_4', name: 'Kim Đan Đỉnh Phong', major: 'Kim Đan', minor: 'Đỉnh Phong', maxExp: 180000, hp: 28000, mp: 9800, atk: 5200, def: 2800, spd: 290, lifespan: 650, rate: 0.42, isMajorBreakthrough: true, pillNeeded: 'Ngưng Anh Đan' },
+    // 3. Kết Đan (Giả Đan -> Kim Đan, luyện Bản Mệnh Pháp Bảo)
+    { id: 'kd_1', name: 'Kết Đan Sơ Kỳ (Giả Đan)', major: 'Kết Đan', minor: 'Sơ Kỳ', plane: 'nhan_gioi', planeName: 'Nhân Giới', featureUnlock: 'Bản Mệnh Pháp Bảo (Uẩn Dưỡng)', maxExp: 50000, hp: 9500, mp: 3500, atk: 1800, def: 980, spd: 165, lifespan: 500, rate: 0.60 },
+    { id: 'kd_2', name: 'Kết Đan Trung Kỳ', major: 'Kết Đan', minor: 'Trung Kỳ', plane: 'nhan_gioi', planeName: 'Nhân Giới', maxExp: 78000, hp: 14000, mp: 5000, atk: 2600, def: 1400, spd: 200, lifespan: 550, rate: 0.55 },
+    { id: 'kd_3', name: 'Kết Đan Hậu Kỳ', major: 'Kết Đan', minor: 'Hậu Kỳ', plane: 'nhan_gioi', planeName: 'Nhân Giới', maxExp: 120000, hp: 20000, mp: 7000, atk: 3700, def: 2000, spd: 240, lifespan: 600, rate: 0.50 },
+    { id: 'kd_4', name: 'Kết Đan Viên Mãn (Kim Đan)', major: 'Kết Đan', minor: 'Viên Mãn', plane: 'nhan_gioi', planeName: 'Nhân Giới', maxExp: 180000, hp: 28000, mp: 9800, atk: 5200, def: 2800, spd: 290, lifespan: 650, rate: 0.42, isMajorBreakthrough: true, pillNeeded: 'Ngưng Anh Đan' },
 
-    // Nguyên Anh
-    { id: 'na_1', name: 'Nguyên Anh Sơ Kỳ', major: 'Nguyên Anh', minor: 'Sơ Kỳ', maxExp: 280000, hp: 40000, mp: 14000, atk: 7500, def: 4000, spd: 350, lifespan: 1000, rate: 0.50 },
-    { id: 'na_2', name: 'Nguyên Anh Trung Kỳ', major: 'Nguyên Anh', minor: 'Trung Kỳ', maxExp: 420000, hp: 58000, mp: 20000, atk: 10500, def: 5600, spd: 420, lifespan: 1100, rate: 0.46 },
-    { id: 'na_3', name: 'Nguyên Anh Hậu Kỳ', major: 'Nguyên Anh', minor: 'Hậu Kỳ', maxExp: 620000, hp: 82000, mp: 28000, atk: 14500, def: 7800, spd: 500, lifespan: 1200, rate: 0.42 },
-    { id: 'na_4', name: 'Nguyên Anh Đỉnh Phong', major: 'Nguyên Anh', minor: 'Đỉnh Phong', maxExp: 900000, hp: 115000, mp: 38000, atk: 20000, def: 10500, spd: 600, lifespan: 1300, rate: 0.35, isMajorBreakthrough: true, pillNeeded: 'Hóa Thần Đan' },
+    // 4. Nguyên Anh (Phá đan hóa anh, Thuấn Di Xuất Khiếu)
+    { id: 'na_1', name: 'Nguyên Anh Sơ Kỳ', major: 'Nguyên Anh', minor: 'Sơ Kỳ', plane: 'nhan_gioi', planeName: 'Nhân Giới', featureUnlock: 'Nguyên Anh Xuất Khiếu (Miễn tử 1 lần/trận & bảo toàn Linh Thạch)', maxExp: 280000, hp: 40000, mp: 14000, atk: 7500, def: 4000, spd: 350, lifespan: 1000, rate: 0.50 },
+    { id: 'na_2', name: 'Nguyên Anh Trung Kỳ', major: 'Nguyên Anh', minor: 'Trung Kỳ', plane: 'nhan_gioi', planeName: 'Nhân Giới', maxExp: 420000, hp: 58000, mp: 20000, atk: 10500, def: 5600, spd: 420, lifespan: 1100, rate: 0.46 },
+    { id: 'na_3', name: 'Nguyên Anh Hậu Kỳ', major: 'Nguyên Anh', minor: 'Hậu Kỳ', plane: 'nhan_gioi', planeName: 'Nhân Giới', maxExp: 620000, hp: 82000, mp: 28000, atk: 14500, def: 7800, spd: 500, lifespan: 1200, rate: 0.42 },
+    { id: 'na_4', name: 'Nguyên Anh Đại Viên Mãn', major: 'Nguyên Anh', minor: 'Đại Viên Mãn', plane: 'nhan_gioi', planeName: 'Nhân Giới', maxExp: 900000, hp: 115000, mp: 38000, atk: 20000, def: 10500, spd: 600, lifespan: 1300, rate: 0.35, isMajorBreakthrough: true, pillNeeded: 'Hóa Thần Đan' },
 
-    // Hóa Thần
-    { id: 'ht_1', name: 'Hóa Thần Sơ Kỳ', major: 'Hóa Thần', minor: 'Sơ Kỳ', maxExp: 1400000, hp: 160000, mp: 52000, atk: 28000, def: 14500, spd: 720, lifespan: 2500, rate: 0.45 },
-    { id: 'ht_2', name: 'Hóa Thần Trung Kỳ', major: 'Hóa Thần', minor: 'Trung Kỳ', maxExp: 2100000, hp: 220000, mp: 70000, atk: 38000, def: 20000, spd: 850, lifespan: 2700, rate: 0.40 },
-    { id: 'ht_3', name: 'Hóa Thần Hậu Kỳ', major: 'Hóa Thần', minor: 'Hậu Kỳ', maxExp: 3100000, hp: 300000, mp: 95000, atk: 52000, def: 27000, spd: 1000, lifespan: 2900, rate: 0.36 },
-    { id: 'ht_4', name: 'Hóa Thần Đỉnh Phong', major: 'Hóa Thần', minor: 'Đỉnh Phong', maxExp: 4500000, hp: 420000, mp: 130000, atk: 70000, def: 36000, spd: 1200, lifespan: 3200, rate: 0.30, isMajorBreakthrough: true, pillNeeded: 'Hư Thiên Đan' },
+    // 5. Hóa Thần (Điều động thiên địa nguyên khí, phi thăng Linh Giới)
+    { id: 'ht_1', name: 'Hóa Thần Sơ Kỳ', major: 'Hóa Thần', minor: 'Sơ Kỳ', plane: 'nhan_gioi', planeName: 'Nhân Giới (Cận Linh Giới)', featureUnlock: 'Điều Động Thiên Địa Nguyên Khí (+15% tu vi tại Ma Vực/Vực Thẳm)', maxExp: 1400000, hp: 160000, mp: 52000, atk: 28000, def: 14500, spd: 720, lifespan: 2500, rate: 0.45 },
+    { id: 'ht_2', name: 'Hóa Thần Trung Kỳ', major: 'Hóa Thần', minor: 'Trung Kỳ', plane: 'nhan_gioi', planeName: 'Nhân Giới (Cận Linh Giới)', maxExp: 2100000, hp: 220000, mp: 70000, atk: 38000, def: 20000, spd: 850, lifespan: 2700, rate: 0.40 },
+    { id: 'ht_3', name: 'Hóa Thần Hậu Kỳ', major: 'Hóa Thần', minor: 'Hậu Kỳ', plane: 'nhan_gioi', planeName: 'Nhân Giới (Cận Linh Giới)', maxExp: 3100000, hp: 300000, mp: 95000, atk: 52000, def: 27000, spd: 1000, lifespan: 2900, rate: 0.36 },
+    { id: 'ht_4', name: 'Hóa Thần Đỉnh Phong', major: 'Hóa Thần', minor: 'Đỉnh Phong', plane: 'nhan_gioi', planeName: 'Nhân Giới (Cận Linh Giới)', maxExp: 4500000, hp: 420000, mp: 130000, atk: 70000, def: 36000, spd: 1200, lifespan: 3200, rate: 0.30, isMajorBreakthrough: true, isLinhGioiAscension: true, pillNeeded: 'Hư Thiên Đan' },
 
-    // Luyện Hư
-    { id: 'lh_1', name: 'Luyện Hư Sơ Kỳ', major: 'Luyện Hư', minor: 'Sơ Kỳ', maxExp: 6500000, hp: 580000, mp: 180000, atk: 95000, def: 49000, spd: 1450, lifespan: 5000, rate: 0.40 },
-    { id: 'lh_2', name: 'Luyện Hư Trung Kỳ', major: 'Luyện Hư', minor: 'Trung Kỳ', maxExp: 9200000, hp: 780000, mp: 240000, atk: 128000, def: 65000, spd: 1750, lifespan: 5500, rate: 0.35 },
-    { id: 'lh_3', name: 'Luyện Hư Hậu Kỳ', major: 'Luyện Hư', minor: 'Hậu Kỳ', maxExp: 13000000, hp: 1050000, mp: 320000, atk: 170000, def: 86000, spd: 2100, lifespan: 6000, rate: 0.32 },
-    { id: 'lh_4', name: 'Luyện Hư Đỉnh Phong', major: 'Luyện Hư', minor: 'Đỉnh Phong', maxExp: 18000000, hp: 1400000, mp: 420000, atk: 225000, def: 115000, spd: 2500, lifespan: 6500, rate: 0.28, isMajorBreakthrough: true, pillNeeded: 'Hợp Nguyên Đan' },
+    // ==================== LINH GIỚI (TRUNG GIỚI) ====================
+    // 6. Luyện Hư (Vô hạn thọ nguyên tự nhiên, đối mặt Thiên Kiếp định kỳ)
+    { id: 'lh_1', name: 'Luyện Hư Sơ Kỳ', major: 'Luyện Hư', minor: 'Sơ Kỳ', plane: 'linh_gioi', planeName: 'Linh Giới', immortal: true, featureUnlock: 'Thoát Phàm Bất Lão & Tiểu Thiên Kiếp (Mỗi 50 năm độ kiếp tôi luyện +1% HP)', maxExp: 6500000, hp: 580000, mp: 180000, atk: 95000, def: 49000, spd: 1450, lifespan: 5000, rate: 0.40 },
+    { id: 'lh_2', name: 'Luyện Hư Trung Kỳ', major: 'Luyện Hư', minor: 'Trung Kỳ', plane: 'linh_gioi', planeName: 'Linh Giới', immortal: true, maxExp: 9200000, hp: 780000, mp: 240000, atk: 128000, def: 65000, spd: 1750, lifespan: 5500, rate: 0.35 },
+    { id: 'lh_3', name: 'Luyện Hư Hậu Kỳ', major: 'Luyện Hư', minor: 'Hậu Kỳ', plane: 'linh_gioi', planeName: 'Linh Giới', immortal: true, maxExp: 13000000, hp: 1050000, mp: 320000, atk: 170000, def: 86000, spd: 2100, lifespan: 6000, rate: 0.32 },
+    { id: 'lh_4', name: 'Luyện Hư Đỉnh Phong', major: 'Luyện Hư', minor: 'Đỉnh Phong', plane: 'linh_gioi', planeName: 'Linh Giới', immortal: true, maxExp: 18000000, hp: 1400000, mp: 420000, atk: 225000, def: 115000, spd: 2500, lifespan: 6500, rate: 0.28, isMajorBreakthrough: true, pillNeeded: 'Hợp Nguyên Đan' },
 
-    // Hợp Thể
-    { id: 'hop_1', name: 'Hợp Thể Sơ Kỳ', major: 'Hợp Thể', minor: 'Sơ Kỳ', maxExp: 26000000, hp: 1900000, mp: 560000, atk: 300000, def: 150000, spd: 3000, lifespan: 10000, rate: 0.35 },
-    { id: 'hop_2', name: 'Hợp Thể Trung Kỳ', major: 'Hợp Thể', minor: 'Trung Kỳ', maxExp: 38000000, hp: 2600000, mp: 750000, atk: 400000, def: 200000, spd: 3600, lifespan: 11000, rate: 0.32 },
-    { id: 'hop_3', name: 'Hợp Thể Hậu Kỳ', major: 'Hợp Thể', minor: 'Hậu Kỳ', maxExp: 55000000, hp: 3500000, mp: 1000000, atk: 530000, def: 270000, spd: 4300, lifespan: 12000, rate: 0.28 },
-    { id: 'hop_4', name: 'Hợp Thể Đỉnh Phong', major: 'Hợp Thể', minor: 'Đỉnh Phong', maxExp: 80000000, hp: 4800000, mp: 1350000, atk: 700000, def: 360000, spd: 5100, lifespan: 13000, rate: 0.25, isMajorBreakthrough: true, pillNeeded: 'Càn Khôn Đan' },
+    // 7. Hợp Thể (Thần hồn và thân thể hợp nhất, Thiên Địa Pháp Tướng)
+    { id: 'hop_1', name: 'Hợp Thể Sơ Kỳ', major: 'Hợp Thể', minor: 'Sơ Kỳ', plane: 'linh_gioi', planeName: 'Linh Giới', immortal: true, featureUnlock: 'Thiên Địa Pháp Tướng (Mỗi 4 hiệp +25% bộc phát & hồi 5% HP)', maxExp: 26000000, hp: 1900000, mp: 560000, atk: 300000, def: 150000, spd: 3000, lifespan: 10000, rate: 0.35 },
+    { id: 'hop_2', name: 'Hợp Thể Trung Kỳ', major: 'Hợp Thể', minor: 'Trung Kỳ', plane: 'linh_gioi', planeName: 'Linh Giới', immortal: true, maxExp: 38000000, hp: 2600000, mp: 750000, atk: 400000, def: 200000, spd: 3600, lifespan: 11000, rate: 0.32 },
+    { id: 'hop_3', name: 'Hợp Thể Hậu Kỳ', major: 'Hợp Thể', minor: 'Hậu Kỳ', plane: 'linh_gioi', planeName: 'Linh Giới', immortal: true, maxExp: 55000000, hp: 3500000, mp: 1000000, atk: 530000, def: 270000, spd: 4300, lifespan: 12000, rate: 0.28 },
+    { id: 'hop_4', name: 'Hợp Thể Đỉnh Phong', major: 'Hợp Thể', minor: 'Đỉnh Phong', plane: 'linh_gioi', planeName: 'Linh Giới', immortal: true, maxExp: 80000000, hp: 4800000, mp: 1350000, atk: 700000, def: 360000, spd: 5100, lifespan: 13000, rate: 0.25, isMajorBreakthrough: true, pillNeeded: 'Càn Khôn Đan' },
 
-    // Đại Thừa
-    { id: 'dt_1', name: 'Đại Thừa Sơ Kỳ', major: 'Đại Thừa', minor: 'Sơ Kỳ', maxExp: 120000000, hp: 6500000, mp: 1800000, atk: 920000, def: 480000, spd: 6000, lifespan: 30000, rate: 0.30 },
-    { id: 'dt_2', name: 'Đại Thừa Trung Kỳ', major: 'Đại Thừa', minor: 'Trung Kỳ', maxExp: 180000000, hp: 8800000, mp: 2400000, atk: 1220000, def: 640000, spd: 7000, lifespan: 33000, rate: 0.28 },
-    { id: 'dt_3', name: 'Đại Thừa Hậu Kỳ', major: 'Đại Thừa', minor: 'Hậu Kỳ', maxExp: 260000000, hp: 12000000, mp: 3200000, atk: 1600000, def: 850000, spd: 8200, lifespan: 36000, rate: 0.25 },
-    { id: 'dt_4', name: 'Đại Thừa Đỉnh Phong', major: 'Đại Thừa', minor: 'Đỉnh Phong', maxExp: 400000000, hp: 16000000, mp: 4300000, atk: 2150000, def: 1120000, spd: 9600, lifespan: 40000, rate: 0.20, isMajorBreakthrough: true, pillNeeded: 'Cửu Thiên Độ Kiếp Đan' },
+    // 8. Đại Thừa (Đứng đầu Linh Giới, nắm giữ pháp tắc sơ bộ)
+    { id: 'dt_1', name: 'Đại Thừa Sơ Kỳ', major: 'Đại Thừa', minor: 'Sơ Kỳ', plane: 'linh_gioi', planeName: 'Linh Giới', immortal: true, featureUnlock: 'Linh Giới Đỉnh Phong · Cảm Ngộ Pháp Tắc Sơ Bộ', maxExp: 120000000, hp: 6500000, mp: 1800000, atk: 920000, def: 480000, spd: 6000, lifespan: 30000, rate: 0.30 },
+    { id: 'dt_2', name: 'Đại Thừa Trung Kỳ', major: 'Đại Thừa', minor: 'Trung Kỳ', plane: 'linh_gioi', planeName: 'Linh Giới', immortal: true, maxExp: 180000000, hp: 8800000, mp: 2400000, atk: 1220000, def: 640000, spd: 7000, lifespan: 33000, rate: 0.28 },
+    { id: 'dt_3', name: 'Đại Thừa Hậu Kỳ', major: 'Đại Thừa', minor: 'Hậu Kỳ', plane: 'linh_gioi', planeName: 'Linh Giới', immortal: true, maxExp: 260000000, hp: 12000000, mp: 3200000, atk: 1600000, def: 850000, spd: 8200, lifespan: 36000, rate: 0.25 },
+    { id: 'dt_4', name: 'Đại Thừa Đỉnh Phong', major: 'Đại Thừa', minor: 'Đỉnh Phong', plane: 'linh_gioi', planeName: 'Linh Giới', immortal: true, maxExp: 400000000, hp: 16000000, mp: 4300000, atk: 2150000, def: 1120000, spd: 9600, lifespan: 40000, rate: 0.20, isMajorBreakthrough: true, pillNeeded: 'Cửu Thiên Độ Kiếp Đan' },
 
-    // Độ Kiếp
-    { id: 'dk_1', name: 'Độ Kiếp Sơ Kỳ', major: 'Độ Kiếp', minor: 'Sơ Kỳ', maxExp: 600000000, hp: 22000000, mp: 6000000, atk: 2850000, def: 1500000, spd: 11500, lifespan: 100000, rate: 0.25 },
-    { id: 'dk_2', name: 'Độ Kiếp Trung Kỳ', major: 'Độ Kiếp', minor: 'Trung Kỳ', maxExp: 900000000, hp: 30000000, mp: 8000000, atk: 3800000, def: 2000000, spd: 13800, lifespan: 120000, rate: 0.22 },
-    { id: 'dk_3', name: 'Độ Kiếp Hậu Kỳ', major: 'Độ Kiếp', minor: 'Hậu Kỳ', maxExp: 1400000000, hp: 42000000, mp: 11000000, atk: 5100000, def: 2700000, spd: 16500, lifespan: 150000, rate: 0.18 },
-    { id: 'dk_4', name: 'Độ Kiếp Viên Mãn (Phi Thăng)', major: 'Độ Kiếp', minor: 'Viên Mãn', maxExp: 2200000000, hp: 60000000, mp: 16000000, atk: 7000000, def: 3700000, spd: 20000, lifespan: 999999, rate: 0.15, isAscension: true }
+    // 9. Độ Kiếp (Vượt Tiên Kiếp chuyển hóa Tiên Linh Lực phi thăng Tiên Giới)
+    { id: 'dk_1', name: 'Độ Kiếp Sơ Kỳ', major: 'Độ Kiếp', minor: 'Sơ Kỳ', plane: 'linh_gioi', planeName: 'Linh Giới', immortal: true, featureUnlock: 'Chuyển Hóa Tiên Linh Lực · Khai Mở Tiên Đài', maxExp: 600000000, hp: 22000000, mp: 6000000, atk: 2850000, def: 1500000, spd: 11500, lifespan: 100000, rate: 0.25 },
+    { id: 'dk_2', name: 'Độ Kiếp Trung Kỳ', major: 'Độ Kiếp', minor: 'Trung Kỳ', plane: 'linh_gioi', planeName: 'Linh Giới', immortal: true, maxExp: 900000000, hp: 30000000, mp: 8000000, atk: 3800000, def: 2000000, spd: 13800, lifespan: 120000, rate: 0.22 },
+    { id: 'dk_3', name: 'Độ Kiếp Hậu Kỳ', major: 'Độ Kiếp', minor: 'Hậu Kỳ', plane: 'linh_gioi', planeName: 'Linh Giới', immortal: true, maxExp: 1400000000, hp: 42000000, mp: 11000000, atk: 5100000, def: 2700000, spd: 16500, lifespan: 150000, rate: 0.18 },
+    { id: 'dk_4', name: 'Độ Kiếp Viên Mãn', major: 'Độ Kiếp', minor: 'Viên Mãn', plane: 'linh_gioi', planeName: 'Linh Giới', immortal: true, maxExp: 2200000000, hp: 60000000, mp: 16000000, atk: 7000000, def: 3700000, spd: 20000, lifespan: 200000, rate: 0.15, isMajorBreakthrough: true, isAscension: true, isImmortalAscension: true, pillNeeded: 'Tiên Linh Nguyên Đan' },
+
+    // ==================== TIÊN GIỚI (THƯỢNG GIỚI) ====================
+    // 10. Chân Tiên (Tiên nhân trường sinh)
+    { id: 'ct_1', name: 'Chân Tiên Sơ Kỳ', major: 'Chân Tiên', minor: 'Sơ Kỳ', plane: 'tien_gioi', planeName: 'Tiên Giới', immortal: true, featureUnlock: 'Tiên Thể Trường Sinh · Tiên Linh Lực Tinh Thuần', maxExp: 3500000000, hp: 90000000, mp: 24000000, atk: 10500000, def: 5500000, spd: 25000, lifespan: 999999, rate: 0.22 },
+    { id: 'ct_2', name: 'Chân Tiên Trung Kỳ', major: 'Chân Tiên', minor: 'Trung Kỳ', plane: 'tien_gioi', planeName: 'Tiên Giới', immortal: true, maxExp: 5500000000, hp: 135000000, mp: 36000000, atk: 15500000, def: 8200000, spd: 31000, lifespan: 999999, rate: 0.20 },
+    { id: 'ct_3', name: 'Chân Tiên Hậu Kỳ', major: 'Chân Tiên', minor: 'Hậu Kỳ', plane: 'tien_gioi', planeName: 'Tiên Giới', immortal: true, maxExp: 8500000000, hp: 200000000, mp: 54000000, atk: 23000000, def: 12000000, spd: 38000, lifespan: 999999, rate: 0.16, isMajorBreakthrough: true, pillNeeded: 'Kim Tiên Pháp Tắc Đan' },
+
+    // 11. Kim Tiên (Ngưng tụ Pháp Tắc Chi Ty)
+    { id: 'kt_1', name: 'Kim Tiên Sơ Kỳ', major: 'Kim Tiên', minor: 'Sơ Kỳ', plane: 'tien_gioi', planeName: 'Tiên Giới', immortal: true, featureUnlock: 'Ngưng Tụ Pháp Tắc Chi Ty (Tối đa 9 sợi)', maxExp: 14000000000, hp: 310000000, mp: 82000000, atk: 35000000, def: 18500000, spd: 47000, lifespan: 999999, rate: 0.18 },
+    { id: 'kt_2', name: 'Kim Tiên Trung Kỳ', major: 'Kim Tiên', minor: 'Trung Kỳ', plane: 'tien_gioi', planeName: 'Tiên Giới', immortal: true, maxExp: 22000000000, hp: 470000000, mp: 125000000, atk: 52000000, def: 28000000, spd: 58000, lifespan: 999999, rate: 0.16 },
+    { id: 'kt_3', name: 'Kim Tiên Hậu Kỳ', major: 'Kim Tiên', minor: 'Hậu Kỳ', plane: 'tien_gioi', planeName: 'Tiên Giới', immortal: true, maxExp: 35000000000, hp: 720000000, mp: 190000000, atk: 78000000, def: 42000000, spd: 72000, lifespan: 999999, rate: 0.14, isMajorBreakthrough: true, pillNeeded: 'Thái Ất Đạo Quả Đan' },
+
+    // 12. Thái Ất (Đại năng Tiên Giới, Pháp Tắc Đạo Văn)
+    { id: 'ta_1', name: 'Thái Ất Sơ Kỳ', major: 'Thái Ất', minor: 'Sơ Kỳ', plane: 'tien_gioi', planeName: 'Tiên Giới', immortal: true, featureUnlock: 'Pháp Tắc Đạo Văn (Tối đa 27 sợi)', maxExp: 56000000000, hp: 1100000000, mp: 290000000, atk: 120000000, def: 64000000, spd: 90000, lifespan: 999999, rate: 0.15 },
+    { id: 'ta_2', name: 'Thái Ất Trung Kỳ', major: 'Thái Ất', minor: 'Trung Kỳ', plane: 'tien_gioi', planeName: 'Tiên Giới', immortal: true, maxExp: 90000000000, hp: 1700000000, mp: 450000000, atk: 185000000, def: 98000000, spd: 112000, lifespan: 999999, rate: 0.13 },
+    { id: 'ta_3', name: 'Thái Ất Hậu Kỳ', major: 'Thái Ất', minor: 'Hậu Kỳ', plane: 'tien_gioi', planeName: 'Tiên Giới', immortal: true, maxExp: 145000000000, hp: 2600000000, mp: 700000000, atk: 280000000, def: 150000000, spd: 140000, lifespan: 999999, rate: 0.11, isMajorBreakthrough: true, pillNeeded: 'Đại La Đạo Đan' },
+
+    // 13. Đại La (Cự phách một phương, chưởng quản quy tắc)
+    { id: 'dl_1', name: 'Đại La Sơ Kỳ', major: 'Đại La', minor: 'Sơ Kỳ', plane: 'tien_gioi', planeName: 'Tiên Giới', immortal: true, featureUnlock: 'Chưởng Quản Quy Tắc Đại Đạo (Tối đa 54 sợi)', maxExp: 240000000000, hp: 4100000000, mp: 1100000000, atk: 430000000, def: 230000000, spd: 175000, lifespan: 999999, rate: 0.12 },
+    { id: 'dl_2', name: 'Đại La Trung Kỳ', major: 'Đại La', minor: 'Trung Kỳ', plane: 'tien_gioi', planeName: 'Tiên Giới', immortal: true, maxExp: 400000000000, hp: 6500000000, mp: 1750000000, atk: 680000000, def: 360000000, spd: 220000, lifespan: 999999, rate: 0.10 },
+    { id: 'dl_3', name: 'Đại La Hậu Kỳ', major: 'Đại La', minor: 'Hậu Kỳ', plane: 'tien_gioi', planeName: 'Tiên Giới', immortal: true, maxExp: 680000000000, hp: 10500000000, mp: 2800000000, atk: 1080000000, def: 580000000, spd: 280000, lifespan: 999999, rate: 0.08, isMajorBreakthrough: true, isDaoAncestralBreakthrough: true, pillNeeded: 'Hỗn Độn Đạo Tổ Đan' },
+
+    // 14. Đạo Tổ (Cảnh giới tối thượng, vĩnh hằng bất diệt)
+    { id: 'dtz_1', name: 'Đạo Tổ Chí Tôn', major: 'Đạo Tổ', minor: 'Chí Tôn', plane: 'tien_gioi', planeName: 'Tiên Giới (Đại Đạo)', immortal: true, isDaoAncestral: true, featureUnlock: 'Chứng Đạo Vĩnh Hằng & Tán Đạo Trọng Tu (+25% vĩnh viễn mỗi kiếp)', maxExp: 1200000000000, hp: 18000000000, mp: 5000000000, atk: 1800000000, def: 980000000, spd: 360000, lifespan: 999999, rate: 0.05 }
   ];
 
+  const REALM_LAW_OPTIONS = {
+    thoi_gian: { id: 'thoi_gian', name: 'Thời Gian Pháp Tắc', icon: '⏳', title: 'Chân Ngôn Hóa Luân', desc: 'Điều khiển dòng chảy quang âm (Đại Đạo chí tôn của Hàn Lập).' },
+    khong_gian: { id: 'khong_gian', name: 'Không Gian Pháp Tắc', icon: '🌌', title: 'Hư Không Tỏa Vực', desc: 'Xé rách hư không, thân pháp bất khả xâm phạm.' },
+    luan_hoi: { id: 'luan_hoi', name: 'Luân Hồi Pháp Tắc', icon: '☸️', title: 'Lục Đạo Luân Hồi', desc: 'Chưởng quản sinh tử chuyển hóa, nguyên thần bất diệt.' },
+    ngu_hanh: { id: 'ngu_hanh', name: 'Ngũ Hành Pháp Tắc', icon: '☯️', title: 'Ngũ Hành Tương Sinh', desc: 'Dung hợp Kim Mộc Thủy Hỏa Thổ, công thủ viên dung.' },
+    loi_dinh: { id: 'loi_dinh', name: 'Lôi Đình Pháp Tắc', icon: '⚡', title: 'Cửu Thiên Thần Lôi', desc: 'Chưởng khống Thiên Kiếp chi uy, bạo phát hủy diệt.' }
+  };
+
   const SPIRITUAL_ROOTS = [
-    { name: 'Ngũ Hành Tạp Linh Căn', type: 'Tạp Linh Căn', speedMod: 0.6, dmgMod: 1.0, desc: 'Năm hệ hỗn loạn, tu luyện gian nan, bù lại dung nạp vạn pháp.' },
-    { name: 'Tứ Tạp Linh Căn', type: 'Tứ Linh Căn', speedMod: 0.8, dmgMod: 1.05, desc: 'Bốn hệ tương sinh tương khắc, tư chất tầm thường.' },
-    { name: 'Tam Linh Căn', type: 'Tam Linh Căn', speedMod: 1.0, dmgMod: 1.15, desc: 'Ba hệ cân bằng, thiên hạ tu sĩ đại đa số sở hữu.' },
-    { name: 'Song Linh Căn (Thủy Mộc)', type: 'Song Linh Căn', speedMod: 1.35, dmgMod: 1.25, desc: 'Thủy sinh Mộc, linh lực dồi dào, sinh cơ bất tuyệt.' },
-    { name: 'Song Linh Căn (Hỏa Thổ)', type: 'Song Linh Căn', speedMod: 1.35, dmgMod: 1.3, desc: 'Hỏa sinh Thổ, cương mãnh kiên cố, lực áp quần hùng.' },
-    { name: 'Thiên Kim Linh Căn', type: 'Thiên Linh Căn', speedMod: 1.8, dmgMod: 1.45, critMod: 0.15, desc: 'Vô kiên bất tồi, vạn kiếm quy tông, sát phạt đứng đầu.' },
-    { name: 'Thiên Mộc Linh Căn', type: 'Thiên Linh Căn', speedMod: 1.8, dmgMod: 1.35, hpMod: 0.25, desc: 'Sinh cơ vĩnh tồn, tự động hồi phục 5% HP mỗi lượt combat.' },
-    { name: 'Thiên Thủy Linh Căn', type: 'Thiên Linh Căn', speedMod: 1.8, dmgMod: 1.35, mpMod: 0.35, desc: 'Bao dung vạn tượng, linh lực vô cùng vô tận, giảm 25% tiêu hao MP.' },
-    { name: 'Thiên Hỏa Linh Căn', type: 'Thiên Linh Căn', speedMod: 1.8, dmgMod: 1.5, critMod: 0.2, desc: 'Thiêu đốt vạn vật, đòn đánh có xác suất thiêu đốt thiêu rụi mục tiêu.' },
-    { name: 'Thiên Thổ Linh Căn', type: 'Thiên Linh Căn', speedMod: 1.8, dmgMod: 1.3, defMod: 0.35, desc: 'Hậu đức tải vật, phòng ngự bất hoại, giảm 20% sát thương nhận vào.' },
-    { name: 'Dị Linh Căn - Lôi Linh Căn', type: 'Dị Linh Căn', speedMod: 2.1, dmgMod: 1.6, critMod: 0.25, desc: 'Sức mạnh Cửu Thiên Thần Lôi, có 25% xác suất làm tê liệt đối thủ 1 lượt.' },
-    { name: 'Dị Linh Căn - Phong Linh Căn', type: 'Dị Linh Căn', speedMod: 2.0, dmgMod: 1.4, spdMod: 0.4, dodgeMod: 0.2, desc: 'Thân hình tựa gió, thân pháp tăng vọt, né đòn chí mạng.' },
-    { name: 'Dị Linh Căn - Băng Linh Căn', type: 'Dị Linh Căn', speedMod: 2.0, dmgMod: 1.45, freezeMod: 0.2, desc: 'Hàn khí thấu xương, có 20% khả năng đóng băng khiến địch mất lượt.' },
-    { name: 'Dị Linh Căn - Ám Linh Căn', type: 'Dị Linh Căn', speedMod: 2.1, dmgMod: 1.5, lifeStealMod: 0.2, desc: 'Bóng tối thôn phệ, hút 20% sát thương gây ra thành khí huyết.' },
-    { name: 'Dị Linh Căn - Kiếm Linh Căn', type: 'Dị Linh Căn', speedMod: 2.2, dmgMod: 1.7, critMod: 0.3, desc: 'Trời sinh Kiếm Phôi, sát thương công pháp kiếm thuật tăng 40%.' }
-    
+    { name: 'Ngũ Hành Tạp Linh Căn', type: 'Ngụy Linh Căn', speedMod: 0.6, dmgMod: 1.0, desc: 'Ngũ hành hỗn tạp, nạp linh khí chậm chạp và khó qua ải Trúc Cơ nếu thiếu đan dược, nhưng dung nạp vạn pháp.' },
+    { name: 'Tứ Tạp Linh Căn (Mộc Thủy Hỏa Thổ)', type: 'Ngụy Linh Căn', speedMod: 0.8, dmgMod: 1.05, desc: 'Tứ hành thiếu Kim (tư chất nguyên bản của Hàn Lập), cần cơ duyên nghịch thiên để tiến xa.' },
+    { name: 'Tam Linh Căn', type: 'Chân Linh Căn', speedMod: 1.0, dmgMod: 1.15, desc: 'Ba hệ ngũ hành cân bằng, phần lớn đệ tử tinh anh trong tông môn đều sở hữu.' },
+    { name: 'Song Linh Căn (Thủy Mộc)', type: 'Chân Linh Căn', speedMod: 1.35, dmgMod: 1.25, desc: 'Hai hệ Thủy sinh Mộc tinh thuần, linh lực dồi dào, rất có tiềm năng Kết Đan.' },
+    { name: 'Song Linh Căn (Hỏa Thổ)', type: 'Chân Linh Căn', speedMod: 1.35, dmgMod: 1.3, desc: 'Hai hệ Hỏa sinh Thổ cương mãnh, tiềm lực lớn khi tu luyện công pháp hỏa hệ.' },
+    { name: 'Thiên Kim Linh Căn', type: 'Thiên Linh Căn', bypassMinorBottleneck: true, speedMod: 1.8, dmgMod: 1.45, critMod: 0.15, desc: 'Đơn hệ Kim thiên tư tuyệt thế! Đột phá Trúc Cơ & Kết Đan hoàn toàn không gặp bình cảnh (100% thành công).' },
+    { name: 'Thiên Mộc Linh Căn', type: 'Thiên Linh Căn', bypassMinorBottleneck: true, speedMod: 1.8, dmgMod: 1.35, hpMod: 0.25, desc: 'Đơn hệ Mộc sinh cơ vĩnh tồn! Đột phá Trúc Cơ & Kết Đan không gặp bình cảnh; hồi 5% HP mỗi lượt.' },
+    { name: 'Thiên Thủy Linh Căn', type: 'Thiên Linh Căn', bypassMinorBottleneck: true, speedMod: 1.8, dmgMod: 1.35, mpMod: 0.35, desc: 'Đơn hệ Thủy linh lực vô tận! Đột phá Trúc Cơ & Kết Đan không gặp bình cảnh; giảm 25% tiêu hao MP.' },
+    { name: 'Thiên Hỏa Linh Căn', type: 'Thiên Linh Căn', bypassMinorBottleneck: true, speedMod: 1.8, dmgMod: 1.5, critMod: 0.2, desc: 'Đơn hệ Hỏa thiêu đốt vạn vật! Đột phá Trúc Cơ & Kết Đan không gặp bình cảnh; đòn đánh kèm thiêu đốt.' },
+    { name: 'Thiên Thổ Linh Căn', type: 'Thiên Linh Căn', bypassMinorBottleneck: true, speedMod: 1.8, dmgMod: 1.3, defMod: 0.35, desc: 'Đơn hệ Thổ bất hoại! Đột phá Trúc Cơ & Kết Đan hoàn toàn không gặp bình cảnh; giảm 20% sát thương nhận.' },
+    { name: 'Dị Linh Căn - Lôi Linh Căn', type: 'Dị Linh Căn', speedMod: 2.1, dmgMod: 1.6, critMod: 0.25, desc: 'Linh căn biến dị (như Lôi Vạn Hạc): Ngự Cửu Thiên Thần Lôi, 25% làm tê liệt địch 1 lượt.' },
+    { name: 'Dị Linh Căn - Phong Linh Căn', type: 'Dị Linh Căn', speedMod: 2.0, dmgMod: 1.4, spdMod: 0.4, dodgeMod: 0.2, desc: 'Linh căn biến dị Phong độn tuyệt đỉnh, thân pháp tăng vọt, né đòn chí mạng.' },
+    { name: 'Dị Linh Căn - Băng Linh Căn', type: 'Dị Linh Căn', speedMod: 2.0, dmgMod: 1.45, freezeMod: 0.2, desc: 'Linh căn biến dị (như Mộ Bái Linh): Hàn khí thấu xương, 20% đóng băng khiến địch mất lượt.' },
+    { name: 'Dị Linh Căn - Ám Linh Căn', type: 'Dị Linh Căn', speedMod: 2.1, dmgMod: 1.5, lifeStealMod: 0.2, desc: 'Linh căn biến dị Ám hệ thôn phệ, hút 20% sát thương gây ra thành khí huyết.' },
+    { name: 'Dị Linh Căn - Kiếm Linh Căn', type: 'Dị Linh Căn', speedMod: 2.2, dmgMod: 1.7, critMod: 0.3, desc: 'Trời sinh Kiếm Phôi chí cường, uy lực công pháp kiếm đạo vượt trội thiên hạ.' }
   ];
 
   const PHYSIQUES = [
@@ -2531,11 +2926,19 @@
   // Các đạo hữu cư ngụ trong Vạn Giới. Đây là dữ liệu mô phỏng
   // để thế giới có cảm giác sống động ngay cả khi game chưa có máy chủ online.
   const WORLD_TRAVELERS = [
-    { id: 'traveler_linh_nhi', name: 'Linh Nhi', title: 'Tán Tu Hái Thuốc', regionId: 'region_1', realmIndex: 2, faction: 'Tán Tu', mood: 'thân thiện' },
-    { id: 'traveler_mac_van', name: 'Mặc Vân', title: 'Kiếm Tu Du Phương', regionId: 'region_2', realmIndex: 11, faction: 'Vân Kiếm Minh', mood: 'trầm mặc' },
-    { id: 'traveler_thanh_lien', name: 'Thanh Liên Tiên Tử', title: 'Luyện Đan Sư', regionId: 'region_3', realmIndex: 15, faction: 'Thanh Liên Các', mood: 'nhã nhặn' },
-    { id: 'traveler_huyet_sat', name: 'Huyết Sát Tử', title: 'Ma Tu Lãng Khách', regionId: 'region_4', realmIndex: 19, faction: 'Huyết Ảnh Điện', mood: 'nguy hiểm' },
-    { id: 'traveler_tinh_ha', name: 'Tinh Hà Đạo Nhân', title: 'Tinh Không Khách', regionId: 'region_5', realmIndex: 23, faction: 'Tinh Hà Cổ Minh', mood: 'thần bí' }
+    { id: 'traveler_linh_nhi', name: 'Linh Nhi', title: 'Tán Tu Hái Thuốc', regionId: 'region_1', realmIndex: 2, faction: 'Tán Tu', mood: 'thân thiện', quote: 'Linh Chi Thảo hôm nay tươi lắm đạo hữu ơi!' },
+    { id: 'traveler_co_cao', name: 'Cô Cáo Ngọt Ngào', title: 'Hồ Tiên Tử Cosplay · Khách Xuyên Không', regionId: 'region_1', realmIndex: 4, faction: 'Hồ Mị Tông', mood: 'tinh nghịch', isCelebrity: true, quote: 'Á à đạo hữu, ta đang livestream luyện Hồ Mị Thuật bằng Thiên Cơ Lưu Ảnh Ngọc, nhấn Giao Du tặng tim cho ta đi~', socialQuote: 'Cảm ơn đạo hữu đã donate! Tặng lại Linh Thạch kỷ niệm của Hồ Tiên Tử nè~' },
+    { id: 'traveler_sep_tung', name: 'Sếp Tùng Chân Nhân', title: 'Chủ Tịch Âm Luật Đạo', regionId: 'region_1', realmIndex: 8, faction: 'Thái Bình Môn', mood: 'ngầu lòi', isCelebrity: true, quote: 'Tu luyện cứ từ từ thôi, nhìn ta thi triển "Chạy Ngay Đi" vượt Thiên Kiếp bằng Ngự Phong Quyết đây!', socialQuote: 'Chắc Ai Đó Sẽ Đột Phá! Nhận chút Linh Thạch lấy vía từ Chủ Tịch nha.' },
+    { id: 'traveler_mac_van', name: 'Mặc Vân', title: 'Kiếm Tu Du Phương', regionId: 'region_2', realmIndex: 11, faction: 'Vân Kiếm Minh', mood: 'trầm mặc', quote: 'Một thanh phi kiếm, một bầu rượu nhạt.' },
+    { id: 'traveler_truong_con', name: 'Trường Con Chân Nhân', title: 'Thánh Ăn Chực · Đạo Lý Tông', regionId: 'region_2', realmIndex: 12, faction: 'Thực Đạo Bang', mood: 'hay nói đạo lý', isCelebrity: true, quote: 'Đạo hữu ăn đan chưa? Ngồi xuống đây anh giảng cho bài đạo lý tu tiên — tiện có nồi linh thú hầm nào dư cho anh ăn chực ké nhé!', socialQuote: 'Đạo hữu sống rất có trước có sau! Cầm ít Linh Thạch coi như lộc nghe đạo lý hôm nay nha!' },
+    { id: 'traveler_ma_su_huynh', name: 'Mã Sư Huynh (X-Tông)', title: 'Tỷ Phú Hỏa Tiễn Đạo', regionId: 'region_2', realmIndex: 13, faction: 'Hỏa Tiễn Các', mood: 'tăng động', isCelebrity: true, quote: 'Đạo hữu muốn đặt cọc Phi Kiếm Chạy Bằng Tinh Hạch hay hùn vốn đưa tu sĩ lên Hỏa Tinh lập động phủ?', socialQuote: 'Chốt đơn hợp tác Hỏa Tiễn Đạo! Cổ tức Linh Thạch hôm nay tăng vọt!' },
+    { id: 'traveler_thanh_lien', name: 'Thanh Liên Tiên Tử', title: 'Luyện Đan Sư', regionId: 'region_3', realmIndex: 15, faction: 'Thanh Liên Các', mood: 'nhã nhặn', quote: 'Đan đạo cốt ở hỏa hầu và tâm tĩnh.' },
+    { id: 'traveler_cuu_ty_to', name: 'Cửu Tỷ Tố', title: 'Ẩm Thực Đạo Đế · Giới Lưu Lạc', regionId: 'region_3', realmIndex: 16, faction: 'Thực Thần Các', mood: 'hài hước', isCelebrity: true, quote: 'Luyện 3 vạn năm Hỏa Viêm Thảo chưa chắc bằng bát mì Trường Sinh ta xào ở đây. Ngồi xuống làm chén đã đạo hữu!', socialQuote: 'No căng đan điền chưa? Cầm ít Linh Thạch đi mua thêm gia vị luyện đan nhé!' },
+    { id: 'traveler_truong_giang', name: 'Mười Khó Trường Giang', title: 'Danh Hài Tiên Đế · Cơm Tấm Các', regionId: 'region_3', realmIndex: 17, faction: 'Cơm Tấm Tiên Tông', mood: 'tếu táo', isCelebrity: true, quote: 'Bớ người ta! Tu tiên gì mà căng quá vậy, ghé quán ta làm dĩa cơm tấm sườn bì chả tiên giới rồi nói chuyện tiếp nhen đạo hữu!', socialQuote: 'Cười bể đan điền rồi phải hông? Tặng đạo hữu ít Linh Thạch ăn cơm tấm tiếp sức tu vi nè!' },
+    { id: 'traveler_huyet_sat', name: 'Huyết Sát Tử', title: 'Ma Tu Lãng Khách', regionId: 'region_4', realmIndex: 19, faction: 'Huyết Ảnh Điện', mood: 'nguy hiểm', quote: 'Đứng gần ta quá coi chừng ma khí nhập thể.' },
+    { id: 'traveler_ly_tieu_kiem', name: 'Lý Tiểu Kiếm', title: 'Tiệt Quyền Kiếm Tổ', regionId: 'region_4', realmIndex: 20, faction: 'Vô Ảnh Môn', mood: 'nhiệt huyết', isCelebrity: true, quote: 'Linh khí phải tựa dòng nước — Be water, my đạo hữu! Watah!', socialQuote: 'Một đòn Tiệt Quyền Kiếm vừa giao lưu rất đã tay! Tặng đạo hữu lộ phí.' },
+    { id: 'traveler_tinh_ha', name: 'Tinh Hà Đạo Nhân', title: 'Tinh Không Khách', regionId: 'region_5', realmIndex: 23, faction: 'Tinh Hà Cổ Minh', mood: 'thần bí', quote: 'Tinh tú xoay vần, nhân quả khó lường.' },
+    { id: 'traveler_thuy_tien', name: 'Bà Hoàng Đấu Giá Thùy Tiên', title: 'Mỹ Nhân Vạn Bảo Lâu', regionId: 'region_5', realmIndex: 24, faction: 'Vạn Bảo Lâu', mood: 'duyên dáng', isCelebrity: true, quote: 'Xin chào Toàn Cõi Linh Giới! Chiếc vương miện Tiên Thiên này khởi điểm 10 vạn Linh Thạch — riêng đạo hữu được giảm giá đặc biệt!', socialQuote: 'Tuyệt vời! Thương hội ghi nhận hảo cảm, tặng đạo hữu hoa hồng Linh Thạch!' }
   ];
 
   const WORLD_FACTIONS = [
@@ -2691,7 +3094,8 @@
         { item: 'core_yeu_dan_5', chance: 0.85 },
         { item: 'mat_giao_lan', chance: 0.8 },
         { item: 'ore_thai_at', chance: 0.7 },
-        { item: 'chest_thien_co', chance: 0.6 }
+        { item: 'chest_thien_co', chance: 0.6 },
+        { item: 'pill_tienlinh', chance: 0.08 }
       ]
     },
     tree_ancient: {
@@ -2704,7 +3108,8 @@
         { item: 'core_yeu_dan_5', chance: 0.85 },
         { item: 'mat_hu_moc', chance: 0.8 },
         { item: 'herb_ngo_dao', chance: 0.75 },
-        { item: 'chest_thien_co', chance: 0.6 }
+        { item: 'chest_thien_co', chance: 0.6 },
+        { item: 'pill_kimtien', chance: 0.06 }
       ]
     },
     golem_divine: {
@@ -2715,7 +3120,8 @@
         { item: 'ore_hondon', chance: 0.9 },
         { item: 'core_yeu_dan_5', chance: 0.9 },
         { item: 'ore_thai_at', chance: 0.8 },
-        { item: 'chest_thien_co', chance: 0.7 }
+        { item: 'chest_thien_co', chance: 0.7 },
+        { item: 'pill_thaiat', chance: 0.05 }
       ]
     }
   };
@@ -3056,10 +3462,45 @@
     },
     pill_dokiep: {
       id: 'pill_dokiep', name: 'Cửu Thiên Độ Kiếp Đan', type: 'pill', icon: '🌩️', isBreakthrough: true, breakBonus: 0.15,
-      desc: 'Tăng 15% tỷ lệ đột phá Độ Kiếp Kỳ phi thăng tiên giới.',
+      desc: 'Tăng 15% tỷ lệ đột phá Độ Kiếp Kỳ.',
       price: 400000,
       howToGet: '👑 Đỉnh Phong Thiên Đạo | 📦 Thiên Cơ Chí Bảo Hạp',
       sources: ['Rương Thiên Cơ', 'Thiên Đạo']
+    },
+    pill_tienlinh: {
+      id: 'pill_tienlinh', name: 'Tiên Linh Nguyên Đan', type: 'pill', icon: '💠', isBreakthrough: true, breakBonus: 0.18,
+      desc: 'Chuyển hóa tiên linh lực, tăng 18% tỷ lệ vượt Độ Kiếp phi thăng Chân Tiên Giới.',
+      price: 800000,
+      howToGet: '🧪 Luyện đan (3 Thiên Kiếm + 2 Thái Ất Tinh + 2 Hỗn Độn Thiết) | 🐉 Rớt từ Boss Thượng Cổ Vực Thẳm',
+      sources: ['Động Phủ Luyện Đan', 'Boss Thế Giới', 'Rương Thiên Cơ']
+    },
+    pill_kimtien: {
+      id: 'pill_kimtien', name: 'Kim Tiên Pháp Tắc Đan', type: 'pill', icon: '🔱', isBreakthrough: true, breakBonus: 0.16,
+      desc: 'Uẩn hàm chân ý pháp tắc, tăng 16% tỷ lệ chứng đạo Kim Tiên.',
+      price: 1800000,
+      howToGet: '🧪 Luyện đan (4 Thiên Kiếm + 2 Ngộ Đạo Trà + 3 Hỗn Độn Thiết) | 🌳 Vạn Niên Hủ Mộc Yêu Vương',
+      sources: ['Động Phủ Luyện Đan', 'Boss Thế Giới', 'Rương Thiên Cơ']
+    },
+    pill_thaiat: {
+      id: 'pill_thaiat', name: 'Thái Ất Đạo Quả Đan', type: 'pill', icon: '❇️', isBreakthrough: true, breakBonus: 0.15,
+      desc: 'Ngưng kết đạo quả thái ất, tăng 15% tỷ lệ đột phá Thái Ất Tiên Tôn.',
+      price: 4000000,
+      howToGet: '🧪 Luyện đan (4 Cửu Chuyển + 4 Thiên Kiếm + 4 Thái Ất Tinh) | 🗿 Thần Khôi Lỗi Thái Cổ',
+      sources: ['Động Phủ Luyện Đan', 'Boss Thế Giới']
+    },
+    pill_daila: {
+      id: 'pill_daila', name: 'Đại La Đạo Đan', type: 'pill', icon: '🏵️', isBreakthrough: true, breakBonus: 0.14,
+      desc: 'Tiên đan thượng phẩm chưởng quản đại đạo, tăng 14% tỷ lệ đột phá Đại La Cảnh.',
+      price: 9000000,
+      howToGet: '🧪 Luyện đan (5 Thiên Kiếm + 3 Ngộ Đạo Trà + 5 Hỗn Độn Thiết)',
+      sources: ['Động Phủ Luyện Đan']
+    },
+    pill_daoto: {
+      id: 'pill_daoto', name: 'Hỗn Độn Đạo Tổ Đan', type: 'pill', icon: '♾️', isBreakthrough: true, breakBonus: 0.12,
+      desc: 'Vô thượng hỗn độn tiên đan chỉ lưu truyền giữa các Đạo Tổ, tăng 12% tỷ lệ hợp đạo thành Đạo Tổ Chí Tôn.',
+      price: 25000000,
+      howToGet: '🧪 Luyện đan chí cao (5 Ngộ Đạo Trà + 6 Thiên Kiếm + 6 Hỗn Độn Thiết)',
+      sources: ['Động Phủ Luyện Đan']
     },
     pill_daotam: {
       id: 'pill_daotam', name: 'Đạo Tâm Đan', type: 'pill', icon: '🤍', breakBonus: 0.20,
@@ -3444,7 +3885,12 @@
     { id: 'rec_art_guong', name: 'Bát Quái Hộ Tâm Kính', type: 'forge', resultId: 'art_guong', reqRealmIndex: 0, ingredients: { ore_dong_tinh: 3, ore_huyenthiet: 2 }, successRate: 0.85, desc: 'Cần 3 Thanh Đồng Cổ Tinh, 2 Huyền Thiết Tinh.' },
     { id: 'rec_xichtieu', name: 'Xích Tiêu Kiếm', type: 'forge', resultId: 'wpn_xichtieu', reqRealmIndex: 10, ingredients: { ore_tutinh: 4, herb_hoaviem: 3 }, successRate: 0.75, desc: 'Cần 4 Tử Tinh Khoáng, 3 Hỏa Viêm Thảo.' },
     { id: 'rec_tinhvan', name: 'Tinh Vân Đạo Bào', type: 'forge', resultId: 'arm_tinhvan', reqRealmIndex: 10, ingredients: { ore_tutinh: 3, herb_bachnien: 3 }, successRate: 0.75, desc: 'Cần 3 Tử Tinh Khoáng, 3 Bách Niên Linh Dược.' },
-    { id: 'rec_longlan', name: 'Long Lân Bảo Giáp', type: 'forge', resultId: 'arm_longlan', reqRealmIndex: 14, ingredients: { ore_thienngoai: 4, herb_longhuyet: 3 }, successRate: 0.65, desc: 'Cần 4 Thiên Ngoại Vẫn Thiết, 3 Long Huyết Thảo.' }
+    { id: 'rec_longlan', name: 'Long Lân Bảo Giáp', type: 'forge', resultId: 'arm_longlan', reqRealmIndex: 14, ingredients: { ore_thienngoai: 4, herb_longhuyet: 3 }, successRate: 0.65, desc: 'Cần 4 Thiên Ngoại Vẫn Thiết, 3 Long Huyết Thảo.' },
+    { id: 'rec_tienlinh', name: 'Tiên Linh Nguyên Đan', type: 'alchemy', resultId: 'pill_tienlinh', reqRealmIndex: 38, ingredients: { herb_thienkiem: 3, ore_thai_at: 2, ore_hondon: 2 }, successRate: 0.45, desc: 'Cần 3 Thiên Kiếm Thảo, 2 Thái Ất Tinh, 2 Hỗn Độn Thiết. Yêu cầu Độ Kiếp Kỳ.' },
+    { id: 'rec_kimtien', name: 'Kim Tiên Pháp Tắc Đan', type: 'alchemy', resultId: 'pill_kimtien', reqRealmIndex: 42, ingredients: { herb_thienkiem: 4, herb_ngo_dao: 2, ore_hondon: 3 }, successRate: 0.42, desc: 'Cần 4 Thiên Kiếm Thảo, 2 Ngộ Đạo Trà Diệp, 3 Hỗn Độn Thiết. Yêu cầu Chân Tiên.' },
+    { id: 'rec_thaiat', name: 'Thái Ất Đạo Quả Đan', type: 'alchemy', resultId: 'pill_thaiat', reqRealmIndex: 45, ingredients: { herb_cuuchuyen: 4, herb_thienkiem: 4, ore_thai_at: 4 }, successRate: 0.38, desc: 'Cần 4 Cửu Chuyển, 4 Thiên Kiếm Thảo, 4 Thái Ất Tinh. Yêu cầu Kim Tiên.' },
+    { id: 'rec_daila', name: 'Đại La Đạo Đan', type: 'alchemy', resultId: 'pill_daila', reqRealmIndex: 48, ingredients: { herb_thienkiem: 5, herb_ngo_dao: 3, ore_hondon: 5 }, successRate: 0.35, desc: 'Cần 5 Thiên Kiếm Thảo, 3 Ngộ Đạo Trà Diệp, 5 Hỗn Độn Thiết. Yêu cầu Thái Ất.' },
+    { id: 'rec_daoto', name: 'Hỗn Độn Đạo Tổ Đan', type: 'alchemy', resultId: 'pill_daoto', reqRealmIndex: 51, ingredients: { herb_ngo_dao: 5, herb_thienkiem: 6, ore_hondon: 6 }, successRate: 0.30, desc: 'Cần 5 Ngộ Đạo Trà Diệp, 6 Thiên Kiếm Thảo, 6 Hỗn Độn Thiết. Yêu cầu Đại La.' }
   ];
 
   // Chín phẩm là cấp độ dược lực của đan dược thành phẩm. Hai loại đan cơ bản
@@ -3771,6 +4217,23 @@
         slashEffect: null,
         monsterSpriteKey: 'monsterWolf'
       };
+
+      this.loadedImages = {};
+      if (typeof Image !== 'undefined') {
+        const loadImg = (key, src) => {
+          const img = new Image();
+          img.onload = () => { this.loadedImages[key] = img; };
+          img.src = src;
+        };
+        loadImg('monsterWolf', 'assets/monsters/monster_wolf.png');
+        loadImg('monsterTiger', 'assets/monsters/monster_tiger.png');
+        loadImg('monsterCultist', 'assets/monsters/monster_cultist.png');
+        loadImg('monsterDragon', 'assets/monsters/monster_dragon.png');
+        loadImg('monsterGolem', 'assets/monsters/monster_golem.png');
+        loadImg('player_meditate', 'assets/scene/player_meditate.png');
+        loadImg('scene_furnace', 'assets/scene/scene_furnace.png');
+        loadImg('scene_mountains', 'assets/scene/scene_mountains.png');
+      }
 
       this.initStars();
       this.initFireflies();
@@ -4270,7 +4733,7 @@
 
       // 7. Cây Cổ Tùng & Lư Hương Bốc Khói Uốn Lượn
       drawPixelSprite(ctx, SPRITES.scenePine, 48, 168, 6.2);
-      drawPixelSprite(ctx, SPRITES.sceneFurnace, 492, 184, 5.2);
+      drawPixelSprite(ctx, SPRITES.sceneFurnace, 492, 184, 5.2, false, null, this.loadedImages ? this.loadedImages['scene_furnace'] : null);
 
       // Cánh Hoa Đào / Tiên Diệp rơi nhẹ trong gió
       this.updateAndDrawPetals(ctx);
@@ -4376,7 +4839,7 @@
       ctx.restore();
 
       // 10. Sprite Nhân Vật Đả Tọa
-      drawPixelSprite(ctx, SPRITES.playerMeditate, 272, 168 + floatY, 6);
+      drawPixelSprite(ctx, SPRITES.playerMeditate, 272, 168 + floatY, 6, false, null, this.loadedImages ? this.loadedImages['player_meditate'] : null);
 
       // Linh Thú Hộ Mệnh đồng hành bên đài sen
       if (this.systems && this.systems.player && this.systems.player.companion) {
@@ -4837,16 +5300,18 @@
         ctx.save();
         const mSpriteGhost = SPRITES[this.combatState.monsterSpriteKey] || SPRITES.monsterWolf;
         const mScaleGhost = mSpriteGhost.w === 24 ? 5 : 6;
+        const mGhostImg = this.loadedImages ? (this.loadedImages[this.combatState.monsterSpriteKey] || this.loadedImages['monsterWolf']) : null;
         ctx.globalAlpha = 0.32;
-        drawPixelSprite(ctx, mSpriteGhost, mx + 18, my, mScaleGhost, true, '#ef4444');
+        drawPixelSprite(ctx, mSpriteGhost, mx + 18, my, mScaleGhost, true, '#ef4444', mGhostImg);
         ctx.globalAlpha = 0.16;
-        drawPixelSprite(ctx, mSpriteGhost, mx + 32, my, mScaleGhost, true, '#991b1b');
+        drawPixelSprite(ctx, mSpriteGhost, mx + 32, my, mScaleGhost, true, '#991b1b', mGhostImg);
         ctx.restore();
       }
 
       const monsterSprite = SPRITES[this.combatState.monsterSpriteKey] || SPRITES.monsterWolf;
       const monsterScale = monsterSprite.w === 24 ? 5 : 6;
-      drawPixelSprite(ctx, monsterSprite, mx, my, monsterScale, true, this.combatState.monsterFlash);
+      const monsterImg = this.loadedImages ? (this.loadedImages[this.combatState.monsterSpriteKey] || this.loadedImages['monsterWolf']) : null;
+      drawPixelSprite(ctx, monsterSprite, mx, my, monsterScale, true, this.combatState.monsterFlash, monsterImg);
 
       // 7. Overhead Mini HUD Trên Canvas
       if (combat && combat.playerCombat && combat.monsterCombat) {
@@ -5020,7 +5485,7 @@
       ctx.fill();
       ctx.restore();
 
-      drawPixelSprite(ctx, SPRITES.sceneFurnace, 240, 100, 10);
+      drawPixelSprite(ctx, SPRITES.sceneFurnace, 240, 100, 10, false, null, this.loadedImages ? this.loadedImages['scene_furnace'] : null);
 
       // Phù văn đan đạo xoay tròn quanh đỉnh lò
       ctx.save();
@@ -5380,6 +5845,7 @@
 
       this.isPlayerTurn = false;
       this.isProcessingTurn = false;
+      this.authoritativeCombat = false;
       this.combatInterval = null;
 
       this.isAutoCombat = false;
@@ -5470,16 +5936,26 @@
       }
     }
 
-    startCombat(player, monsterData, onCombatEnd = null) {
+    startCombat(player, monsterData, onCombatEnd = null, serverConfirmed = false, serverCombat = null) {
       if (this.systems && this.systems.breakthroughInProgress) {
         this.addLog('Đạo hữu đang độ kiếp, không thể tiến vào trận chiến!', 'warning');
         return false;
       }
       if (this.inCombat) return false;
+      if (!serverConfirmed && window.neonAuth?.getUser()) {
+        if (!monsterData?.id) return false;
+        this.systems.sendAuthoritativeCommand('start_combat', { monsterId: monsterData.id }).then(result => {
+          const battle = result.state?.combat;
+          if (!battle || battle.monsterId !== monsterData.id) throw new Error('Máy chủ không khởi tạo trận chiến.');
+          this.startCombat(player, monsterData, onCombatEnd, true, battle);
+        }).catch(error => this.addLog(`⚠️ Máy chủ từ chối vào trận: ${error.message}`, 'warning'));
+        return false;
+      }
       this.inCombat = true;
+      this.authoritativeCombat = serverConfirmed;
       this.isPlayerTurn = false;
       this.isProcessingTurn = false;
-      this.roundCount = 1;
+      this.roundCount = serverCombat ? Math.max(1, Number(serverCombat.round || 0) + 1) : 1;
       this.player = player;
       this.monster = JSON.parse(JSON.stringify(monsterData));
       // Callback truyền riêng cho trận này chỉ có hiệu lực trong trận đó;
@@ -5488,7 +5964,22 @@
         ? onCombatEnd
         : this.onCombatEnd;
 
-      this.playerCombat = {
+      this.playerCombat = serverCombat ? {
+        ...serverCombat.player,
+        curHp: serverCombat.player.hp,
+        maxHp: serverCombat.player.maxHp,
+        curMp: serverCombat.player.mp,
+        maxMp: serverCombat.player.maxMp,
+        actionGauge: 0,
+        nascentSoulUsed: Boolean(serverCombat.nascentSoulUsed),
+        isDefending: false,
+        statusEffects: {
+          ...CombatStatusManager.initStatuses(),
+          shield: Math.max(0, Number(serverCombat.player?.shield || 0))
+        },
+        swordQi: 0,
+        berserkTurns: 0
+      } : {
         curHp: this.player.curHp,
         maxHp: this.player.maxHp,
         curMp: this.player.curMp,
@@ -5498,13 +5989,23 @@
         skill2Cooldown: 0,
         artifactCooldown: 0,
         immortalTriggered: false,
+        nascentSoulUsed: false,
         isDefending: false,
         statusEffects: CombatStatusManager.initStatuses(),
         swordQi: 0,
         berserkTurns: 0
       };
 
-      this.monsterCombat = {
+      this.monsterCombat = serverCombat ? {
+        curHp: serverCombat.monster.hp,
+        maxHp: serverCombat.monster.maxHp,
+        curMp: 0,
+        maxMp: 0,
+        actionGauge: 0,
+        statusEffects: CombatStatusManager.initStatuses(),
+        rage: 0,
+        nextIntent: null
+      } : {
         curHp: this.monster.hp,
         maxHp: this.monster.hp,
         curMp: this.monster.mp || 50,
@@ -5521,10 +6022,6 @@
       document.body.classList.add('combat-active-mode');
       const headerEl = document.getElementById('combat-active-header');
       if (headerEl) headerEl.classList.remove('hidden');
-      const canvasContainer = document.getElementById('canvas-viewport-container');
-      if (canvasContainer) canvasContainer.classList.remove('is-collapsed');
-      const canvasCollapsedBar = document.getElementById('canvas-collapsed-bar');
-      if (canvasCollapsedBar) canvasCollapsedBar.classList.add('hidden');
 
       const bannerMon = document.getElementById('combat-banner-monster');
       if (bannerMon) bannerMon.textContent = this.monster.name;
@@ -5532,27 +6029,154 @@
       if (bannerEnemy) bannerEnemy.textContent = this.monster.name;
 
       const roundEl = document.getElementById('combat-round-counter');
-      if (roundEl) roundEl.textContent = 'Hiệp 1';
+      if (roundEl) roundEl.textContent = `Hiệp ${this.roundCount}`;
 
       this.renderer.combatState.monsterSpriteKey = this.monster.spriteKey || 'monsterWolf';
       this.renderer.setScene(SCENES.COMBAT);
       this.renderer.setStatusText(`⚔️ GIAO TRANH HUNG HIỂM: Đối đầu 【${this.monster.name}】!`);
 
       if (this.player.companion && this.player.companion.id === 'pet_turtle') {
-        CombatStatusManager.applyStatus(this.playerCombat, 'shield', 500);
-        this.addLog(`🐢 Linh thú 【Huyền Vũ Ấu Quy】 bảo hộ, kích hoạt Hộ Thuẫn 500 điểm khi vào trận!`, 'golden');
+        if (!serverConfirmed) {
+          CombatStatusManager.applyStatus(this.playerCombat, 'shield', 500);
+        }
+        if ((this.playerCombat.statusEffects?.shield || 0) > 0) {
+          this.addLog(`🐢 Linh thú 【Huyền Vũ Ấu Quy】 bảo hộ, kích hoạt Hộ Thuẫn 500 điểm khi vào trận!`, 'golden');
+        }
       }
 
-      this.updateMonsterIntent();
+      if (!this.authoritativeCombat) this.updateMonsterIntent();
       switchTab('tab-combat');
 
       this.addLog(`⚔️ Đụng độ hung hiểm! Đạo hữu tao ngộ 【${this.monster.name}】! Bước vào trận chiến sinh tử!`, 'battle');
       sound.playThunder();
 
-      this.updateCombatButtons(false);
+      this.isPlayerTurn = this.authoritativeCombat;
+      this.updateCombatButtons(this.authoritativeCombat);
       this.updateCombatUI();
-      this.runCombatLoop();
+      if (!this.authoritativeCombat) this.runCombatLoop();
       this.renderer.checkVisibilityAndResume();
+    }
+
+    async submitAuthoritativeCombatAction(action, payload = {}) {
+      if (!this.authoritativeCombat || !this.isPlayerTurn || this.isProcessingTurn) return;
+      this.isPlayerTurn = false;
+      this.isProcessingTurn = true;
+      this.updateCombatButtons(false);
+      const actionsGrid = document.querySelector('.combat-actions-grid');
+      if (actionsGrid) actionsGrid.classList.remove('turn-active');
+      try {
+        const prevPlayerShield = this.playerCombat?.statusEffects?.shield || 0;
+        const response = await this.systems.sendAuthoritativeCommand('combat_action', { action, ...payload });
+        const character = response.state?.character;
+        const actionResult = character?.lastCombatAction;
+        if (!character || !actionResult || actionResult.action !== action) throw new Error('Máy chủ không xác nhận lượt đánh.');
+        this.systems.applyAuthoritativeState(response.state, true);
+        const battle = response.state.combat;
+        if (battle) {
+          this.roundCount = Math.max(1, Number(battle.round || 0) + 1);
+          const roundEl = document.getElementById('combat-round-counter');
+          if (roundEl) roundEl.textContent = `Hiệp ${this.roundCount}`;
+          this.playerCombat.hp = battle.player.hp;
+          this.playerCombat.curHp = battle.player.hp;
+          this.playerCombat.mp = battle.player.mp;
+          this.playerCombat.curMp = battle.player.mp;
+          this.playerCombat.shield = battle.player.shield;
+          if (!this.playerCombat.statusEffects) this.playerCombat.statusEffects = CombatStatusManager.initStatuses();
+          this.playerCombat.statusEffects.shield = Math.max(0, Number(battle.player.shield || 0));
+          this.playerCombat.skillCooldown = battle.player.skillCooldown;
+          this.playerCombat.skill2Cooldown = battle.player.skill2Cooldown;
+          this.playerCombat.artifactCooldown = battle.player.artifactCooldown;
+          this.monsterCombat.curHp = battle.monster.hp;
+        } else {
+          this.playerCombat.curHp = character.curHp;
+          this.playerCombat.curMp = character.curMp;
+        }
+
+        if (actionResult.playerDamage > 0) {
+          if (action === 'skill' || action === 'talisman') {
+            sound.playThunder();
+            this.renderer.addSlashEffect(440, 190, payload.itemId === 'talisman_liet_hoa' ? 'fire' : (action === 'skill' ? 'lightning' : 'sword'));
+            this.renderer.triggerShake(12, 5);
+          } else if (action === 'artifact') {
+            sound.playCheatSystem();
+            this.renderer.addSlashEffect(440, 190, 'lightning');
+            this.renderer.triggerShake(10, 5);
+          } else {
+            sound.playSwordSlash();
+            this.renderer.combatState.playerOffsetX = 36;
+            this.renderer.addSlashEffect(440, 200, 'sword');
+          }
+          this.renderer.combatState.monsterOffsetX = 16;
+          this.renderer.combatState.monsterFlash = 8;
+          this.renderer.addFloatingText(
+            actionResult.crit ? `BẠO KÍCH! -${actionResult.playerDamage}` : `-${actionResult.playerDamage}`,
+            440, 170, actionResult.crit ? '#facc15' : '#fef08a', Boolean(actionResult.crit)
+          );
+        } else if (action === 'pill' || action === 'defend' || (this.playerCombat?.statusEffects?.shield || 0) > prevPlayerShield) {
+          sound.playLoot();
+          if (actionResult.healedHp > 0) this.renderer.addFloatingText(`+${actionResult.healedHp} HP`, 170, 160, '#34d399');
+          if (actionResult.restoredMp > 0) this.renderer.addFloatingText(`+${actionResult.restoredMp} MP`, 170, 140, '#38bdf8');
+          if ((this.playerCombat?.statusEffects?.shield || 0) > prevPlayerShield) {
+            this.renderer.addFloatingText('KIM THÂN HỘ THỂ!', 170, 160, '#fbbf24', true);
+          }
+        }
+        if (actionResult.monsterDamage > 0) {
+          this.renderer.combatState.monsterOffsetX = -28;
+          this.renderer.addSlashEffect(190, 200, 'sword');
+          this.renderer.addFloatingText(`-${actionResult.monsterDamage}`, 190, 175, '#f87171');
+          sound.playHurt();
+        }
+
+        const monName = this.monster?.name || 'yêu thú';
+        if (actionResult.playerDamage) this.addLog(`Đạo hữu gây ${actionResult.playerDamage} sát thương lên 【${monName}】.`, 'battle');
+        if (actionResult.phapTuongDamage) {
+          this.renderer.addFloatingText(`PHÁP TƯỚNG! -${actionResult.phapTuongDamage}`, 440, 128, '#facc15', true);
+          this.addLog(`✨ 【Thiên Địa Pháp Tướng】 giáng lâm! Bổ sung ${actionResult.phapTuongDamage} sát thương và hồi ${actionResult.phapTuongHeal || 0} HP!`, 'golden');
+        }
+        if (actionResult.monsterDamage) this.addLog(`【${monName}】 phản kích, gây ${actionResult.monsterDamage} sát thương.`, 'danger');
+        if (actionResult.nascentSoulSaved) {
+          this.renderer.addFloatingText('NGUYÊN ANH XUẤT KHIẾU!', 190, 130, '#38bdf8', true);
+          this.addLog('✨ 【Nguyên Anh Xuất Khiếu】 Thuấn di né tránh đòn tất sát, bảo toàn tàn hồn (25% HP + 15% Hộ Thuẫn)!', 'golden');
+        }
+        if (actionResult.fleeFailed) this.addLog(`Bỏ chạy bất thành! 【${monName}】 chặn đường lui.`, 'danger');
+        if (actionResult.ended) {
+          const final = character.lastCombatResult || actionResult;
+          if (final.fled) {
+            this.endCombat(false, true);
+            return;
+          }
+          if (final.won) this.monsterCombat.curHp = 0;
+          const drops = Object.entries(final.items || {}).map(([id, qty]) => `${ITEMS[id]?.name || id} x${qty}`);
+          this.showResultModal(Boolean(final.won), {
+            monsterName: monName,
+            exp: final.expGain || 0,
+            stone: final.spiritStones || 0,
+            nascentSoulFled: Boolean(final.nascentSoulFled),
+            drops
+          });
+          this.isProcessingTurn = false;
+          this.updateCombatUI();
+          return;
+        }
+        this.isPlayerTurn = true;
+        this.isProcessingTurn = false;
+        this.updateCombatButtons(true);
+        if (actionsGrid) actionsGrid.classList.add('turn-active');
+        this.updateCombatUI();
+        if (this.isAutoCombat) {
+          const delay = this.combatSpeed === 2 ? 280 : 450;
+          setTimeout(() => {
+            if (!this.inCombat || !this.isPlayerTurn || this.isProcessingTurn) return;
+            this.executeAutoTurn();
+          }, delay);
+        }
+      } catch (error) {
+        this.isPlayerTurn = true;
+        this.isProcessingTurn = false;
+        this.updateCombatButtons(true);
+        if (actionsGrid) actionsGrid.classList.add('turn-active');
+        this.addLog(`⚠️ Máy chủ từ chối lượt đánh: ${error.message}`, 'warning');
+      }
     }
 
     runCombatLoop() {
@@ -5708,6 +6332,7 @@
 
     playerNormalAttack() {
       if (!this.isPlayerTurn || this.isProcessingTurn) return;
+      if (this.authoritativeCombat) return this.submitAuthoritativeCombatAction('attack');
       this.isPlayerTurn = false;
       this.isProcessingTurn = true;
       this.updateCombatButtons(false);
@@ -5810,6 +6435,7 @@
           this.addLog(`Đạo hữu vung kiếm xuất kích, gây cho 【${this.monster.name}】 ${actualDmg} sát thương!${isCrit ? ' (Bạo Kích!!)' : ''}`, isCrit ? 'crit' : 'normal');
           this.handleLifeSteal(actualDmg);
         }
+        this.triggerPhapTuongBurst(actualDmg);
 
         // Đặc tính Vũ khí: Xích Tiêu Kiếm (35% Thiêu Đốt)
         if (this.player.equippedWeapon && this.player.equippedWeapon.id === 'wpn_xichtieu' && Math.random() < 0.35) {
@@ -5867,6 +6493,7 @@
 
     playerCastSkill(skillIndex = 0) {
       if (!this.isPlayerTurn || this.isProcessingTurn) return;
+      if (this.authoritativeCombat) return this.submitAuthoritativeCombatAction('skill', { skillIndex });
       const skills = this.player.skills || (this.player.activeSkill ? [this.player.activeSkill] : []);
       const baseSkill = skills[skillIndex] || this.player.activeSkill;
       const skill = this.systems?.getEnhancedSkill(baseSkill) || baseSkill;
@@ -5985,6 +6612,7 @@
           this.renderer.addFloatingText(`TUYỆT KỸ! -${actualDmg}`, 440, 150, '#38bdf8', true);
           this.addLog(`Đạo hữu thi triển 【${skill.name}】, oanh kích 【${this.monster.name}】 nhận ${actualDmg} sát thương!`, 'skill');
         }
+        this.triggerPhapTuongBurst(actualDmg);
 
         // Gán hiệu ứng trạng thái từ kỹ năng lên quái
         if (skill.burnChance && Math.random() < skill.burnChance) {
@@ -6025,6 +6653,7 @@
 
     playerUseArtifact() {
       if (!this.isPlayerTurn || this.isProcessingTurn) return;
+      if (this.authoritativeCombat) return this.submitAuthoritativeCombatAction('artifact');
       if (this.playerCombat.artifactCooldown > 0) {
         this.addLog(`Pháp bảo đang tích tụ linh uy (${this.playerCombat.artifactCooldown} lượt)!`, 'warning');
         return;
@@ -6057,6 +6686,7 @@
         this.monsterCombat.curHp = Math.max(0, this.monsterCombat.curHp - actualDmg);
         this.renderer.addFloatingText(`PHÁP BẢO! -${actualDmg}`, 440, 160, '#c084fc', true);
         this.addLog(`Đạo hữu tế xuất 【${art.name}】, thần quang đại phóng giáng xuống ${actualDmg} sát thương!`, 'artifact');
+        this.triggerPhapTuongBurst(actualDmg);
 
         // Bật Kim Thân hộ thuẫn nhỏ khi tế pháp bảo
         CombatStatusManager.applyStatus(this.playerCombat, 'shield', Math.floor(this.playerCombat.maxHp * 0.15));
@@ -6069,6 +6699,7 @@
 
     playerUsePill(pillId) {
       if (!this.isPlayerTurn || this.isProcessingTurn) return;
+      if (this.authoritativeCombat) return this.submitAuthoritativeCombatAction('pill', { itemId: pillId });
       const count = this.player.inventory[pillId] || 0;
       if (count <= 0) {
         this.addLog(`Trong túi không có đan dược này!`, 'warning');
@@ -6125,6 +6756,7 @@
 
     playerUseTalisman(talismanId) {
       if (!this.isPlayerTurn || this.isProcessingTurn) return;
+      if (this.authoritativeCombat) return this.submitAuthoritativeCombatAction('talisman', { itemId: talismanId });
       const count = (this.player.inventory && this.player.inventory[talismanId]) || 0;
       if (count <= 0) {
         this.addLog(`Trong túi không có phù lục này!`, 'warning');
@@ -6199,6 +6831,7 @@
 
     playerFlee() {
       if (!this.isPlayerTurn || this.isProcessingTurn) return;
+      if (this.authoritativeCombat) return this.submitAuthoritativeCombatAction('flee');
       const pInv = this.player.inventory || {};
       if (pInv.talisman_don_dia && pInv.talisman_don_dia > 0) {
         pInv.talisman_don_dia--;
@@ -6401,11 +7034,33 @@
           }
         }
 
+        // Cảnh giới Nguyên Anh+: Nguyên Anh Xuất Khiếu / Thuấn Di bảo toàn tàn hồn
+        if (this.playerCombat.curHp <= 0 && (this.player.realmIndex || 0) >= 18 && !this.playerCombat.nascentSoulUsed) {
+          this.playerCombat.nascentSoulUsed = true;
+          this.playerCombat.curHp = Math.max(1, Math.floor(this.playerCombat.maxHp * 0.25));
+          CombatStatusManager.applyStatus(this.playerCombat, 'shield', Math.floor(this.playerCombat.maxHp * 0.15));
+          sound.playBreakthrough();
+          this.renderer.triggerShake(12, 6);
+          this.renderer.addFloatingText('NGUYÊN ANH XUẤT KHIẾU!', 190, 130, '#38bdf8', true);
+          this.addLog(`✨ 【Nguyên Anh Xuất Khiếu】 Thuấn di né tránh đòn tất sát! Hồi phục 25% HP và nhận 15% Hộ Thuẫn!`, 'golden');
+        }
+
         this.updateMonsterIntent();
         this.updateCombatUI();
         if (this.checkCombatOver()) return;
         this.isProcessingTurn = false;
       }, animDelay);
+    }
+
+    triggerPhapTuongBurst(actionDamage) {
+      if (!this.player || (this.player.realmIndex || 0) < 30 || this.roundCount % 4 !== 0) return;
+      if (!this.monsterCombat || this.monsterCombat.curHp <= 0 || actionDamage <= 0) return;
+      const bonusDmg = Math.max(1, Math.floor(actionDamage * 0.25));
+      const bonusHeal = Math.max(1, Math.floor(this.playerCombat.maxHp * 0.05));
+      this.monsterCombat.curHp = Math.max(0, this.monsterCombat.curHp - bonusDmg);
+      this.playerCombat.curHp = Math.min(this.playerCombat.maxHp, this.playerCombat.curHp + bonusHeal);
+      this.renderer.addFloatingText(`PHÁP TƯỚNG! -${bonusDmg}`, 440, 128, '#facc15', true);
+      this.addLog(`✨ 【Thiên Địa Pháp Tướng】 giáng lâm! Bổ sung ${bonusDmg} sát thương và hồi ${bonusHeal} HP!`, 'golden');
     }
 
     handleLifeSteal(dmg) {
@@ -6496,16 +7151,22 @@
     }
 
     handleDefeat() {
-      this.addLog(`💀 Thất bại thảm hại! Đạo hữu trọng thương trước vuốt sắc của 【${this.monster.name}】! May nhờ bảo bối hộ thể giữ lại một tia tàn hồn!`, 'danger');
+      const nascentProtected = (this.player.realmIndex || 0) >= 18;
+      if (nascentProtected) {
+        this.addLog(`💫 Thất bại trước 【${this.monster.name}】! Nhờ Nguyên Anh Thuấn Di thoát thân, bảo toàn toàn bộ Linh Thạch!`, 'warning');
+      } else {
+        this.addLog(`💀 Thất bại thảm hại! Đạo hữu trọng thương trước vuốt sắc của 【${this.monster.name}】! May nhờ bảo bối hộ thể giữ lại một tia tàn hồn!`, 'danger');
+        this.player.spiritStones = Math.floor(this.player.spiritStones * 0.9);
+      }
       sound.playHurt();
 
-      this.player.spiritStones = Math.floor(this.player.spiritStones * 0.9);
       const recoveryHp = Math.max(1, Math.floor(this.player.maxHp * 0.2));
       this.playerCombat.curHp = recoveryHp;
       this.player.curHp = recoveryHp;
 
       this.showResultModal(false, {
-        monsterName: this.monster.name
+        monsterName: this.monster.name,
+        nascentSoulFled: nascentProtected
       });
     }
 
@@ -6548,7 +7209,7 @@
         } else {
           bodyEl.innerHTML = `
             <div style="margin-bottom: 6px;">Đạo hữu trọng thương trước hung uy của 【${data.monsterName}】!</div>
-            <div style="color: #f87171;">Tổn thất 10% Linh Thạch, bảo tồn 20% Khí Huyết tạm lui!</div>
+            <div style="color: ${data.nascentSoulFled ? '#38bdf8' : '#f87171'};">${data.nascentSoulFled ? 'Nguyên Anh thuấn di bảo toàn toàn bộ Linh Thạch, phục hồi 20% Khí Huyết tạm lui!' : 'Tổn thất 10% Linh Thạch, bảo tồn 20% Khí Huyết tạm lui!'}</div>
           `;
         }
       }
@@ -6590,6 +7251,7 @@
 
     endCombat(won, fled) {
       this.inCombat = false;
+      this.authoritativeCombat = false;
       this.isPlayerTurn = false;
       this.isProcessingTurn = false;
       if (this.combatInterval) clearInterval(this.combatInterval);
@@ -6624,15 +7286,6 @@
       document.body.classList.remove('combat-active-mode', 'combat-result-ready');
       const headerEl = document.getElementById('combat-active-header');
       if (headerEl) headerEl.classList.add('hidden');
-      try {
-        if (localStorage.getItem('tutien_canvas_collapsed') === 'true') {
-          const canvasContainer = document.getElementById('canvas-viewport-container');
-          if (canvasContainer) canvasContainer.classList.add('is-collapsed');
-          const canvasCollapsedBar = document.getElementById('canvas-collapsed-bar');
-          if (canvasCollapsedBar) canvasCollapsedBar.classList.remove('hidden');
-        }
-      } catch (e) {}
-
       this.renderer.setScene(SCENES.MEDITATE);
       this.renderer.setStatusText('Đang đả tọa hấp thu thiên địa linh khí...');
       const endHandler = this.activeCombatEndHandler;
@@ -6859,7 +7512,16 @@
       this.forgeInterval = null;
       this.inventoryFilter = 'all';
       this.compendiumFilter = 'all';
+      this.serverRevision = null;
+      this.serverState = null;
+      this.serverCommandQueue = Promise.resolve();
+      this.lastServerCultivateAt = 0;
+      this.deathAlertShown = false;
       this.setupLifecycleListeners();
+    }
+
+    isBrowserAuthLocked() {
+      return typeof window !== 'undefined' && Boolean(window.neonAuth) && !window.neonAuth.getUser();
     }
 
     setupLifecycleListeners() {
@@ -6868,7 +7530,7 @@
           if (document.hidden) {
             this.pauseLoops();
           } else {
-            if (this.player) this.startLoops();
+            if (this.player && !this.isBrowserAuthLocked()) this.startLoops();
           }
         });
       }
@@ -6997,6 +7659,13 @@
       });
       p.bonusCrit = finiteNumber(p.bonusCrit, 0, 0, 1);
       p.bonusLifeSteal = finiteNumber(p.bonusLifeSteal, 0, 0, 1);
+      p.natalTreasureLevel = finiteInt(p.natalTreasureLevel, 0, 0, 10);
+      p.natalTreasureName = (typeof p.natalTreasureName === 'string' && p.natalTreasureName.trim()) ? p.natalTreasureName.trim().slice(0, 32) : 'Bản Mệnh Linh Bảo';
+      p.lawType = (p.lawType && REALM_LAW_OPTIONS[p.lawType]) ? p.lawType : null;
+      p.lawThreads = finiteInt(p.lawThreads, 0, 0, 81);
+      p.reincarnationCount = finiteInt(p.reincarnationCount, 0, 0, 999);
+      p.tribulationSurvived = finiteInt(p.tribulationSurvived, 0, 0, 9999);
+      p.lastTribulationAge = finiteInt(p.lastTribulationAge, 0, 0, 99999);
       p.sectManualsBought = Array.isArray(p.sectManualsBought) ? p.sectManualsBought.filter(value => typeof value === 'string') : [];
       p.sectSalaryClaimedYear = Number.isFinite(Number(p.sectSalaryClaimedYear)) ? Math.floor(Number(p.sectSalaryClaimedYear)) : -1;
       p.daoTamBuff = Number.isFinite(Number(p.daoTamBuff)) ? Math.max(0, Math.min(0.2, Number(p.daoTamBuff))) : 0;
@@ -7160,6 +7829,14 @@
       const known = p.knownSkills.find(skill => skill && skill.id === skillId);
       if (!known) return;
 
+      if (window.neonAuth?.getUser()) {
+        this.sendAuthoritativeCommand('equip_skill', { skillId, slot: targetSlot }).then(() => {
+          this.addLog(`⚔️ Đã tu chỉnh 【${known.name}】 vào ô kỹ năng ${targetSlot + 1}.`, 'skill');
+          this.renderSkillsUI();
+        }).catch(error => this.addLog(`Máy chủ từ chối đổi kỹ năng: ${error.message}`, 'warning'));
+        return;
+      }
+
       const currentSlot = (p.skills || []).findIndex(skill => skill && skill.id === skillId);
       if (currentSlot >= 0 && currentSlot !== targetSlot) {
         const oldTargetSkill = p.skills[targetSlot];
@@ -7180,6 +7857,16 @@
       if (!p || !Array.isArray(p.knownSkills)) return;
       const skill = p.knownSkills.find(item => item && item.id === skillId);
       if (!skill) return;
+      if (window.neonAuth?.getUser()) {
+        this.sendAuthoritativeCommand('upgrade_skill', { skillId }).then(result => {
+          const level = result.state?.character?.skillLevels?.[skillId] || this.getSkillLevel(skill);
+          sound.playBreakthrough();
+          this.addLog(`⚔️ Máy chủ xác nhận 【${skill.name}】 tăng lên cấp ${level}.`, 'golden');
+          this.renderSkillsUI();
+          this.updateUI();
+        }).catch(error => this.addLog(`Máy chủ từ chối nâng kỹ năng: ${error.message}`, 'warning'));
+        return;
+      }
       const currentLevel = this.getSkillLevel(skill);
       if (currentLevel >= 5) {
         this.addLog(`【${skill.name}】 đã đạt tối đa cấp 5!`, 'warning');
@@ -7293,6 +7980,7 @@
     }
 
     initNewCharacter(daoHieu, root, physique, comprehension, pathId, cheatName, coreId, perkId) {
+      this.deathAlertShown = false;
       const path = CULTIVATION_PATHS[pathId];
       const core = CHEAT_CORES[coreId];
       const perk = CHEAT_PERKS[perkId];
@@ -7359,6 +8047,13 @@
         statItemUses: {},
         bonusCrit: 0,
         bonusLifeSteal: 0,
+        natalTreasureLevel: 0,
+        natalTreasureName: 'Bản Mệnh Linh Bảo',
+        lawType: null,
+        lawThreads: 0,
+        reincarnationCount: 0,
+        tribulationSurvived: 0,
+        lastTribulationAge: 0,
         isInjured: false
       };
 
@@ -7366,12 +8061,28 @@
       this.player.curHp = this.player.maxHp;
       this.player.curMp = this.player.maxMp;
 
-      this.refreshMarket();
-      this.startLoops();
+      if (!window.neonAuth?.getUser()) this.refreshMarket();
+      if (!this.isBrowserAuthLocked()) this.startLoops();
 
       this.addLog(`📜 Thiên Mệnh sơ định! Đạo hữu 【${this.player.name}】 chính thức bước chân vào tiên đồ!`, 'golden');
       this.addLog(`Linh căn: 【${root.name}】 | Thể chất: 【${physique.name}】 | Ngộ tính: 【${comprehension}%】`, 'system');
       this.addLog(`Kim Thủ Chỉ thức tỉnh: 【${this.player.cheatSystemName}】 (${core.name})!`, 'system');
+    }
+
+    getRealmLawThreadCap(realmIndex = 0) {
+      if (realmIndex >= 54) return 81;
+      if (realmIndex >= 51) return 54;
+      if (realmIndex >= 48) return 27;
+      if (realmIndex >= 45) return 9;
+      return 0;
+    }
+
+    getRealmPowerMultiplier(player = this.player) {
+      if (!player) return 1;
+      const natalLvl = Math.max(0, Math.min(10, Math.floor(Number(player.natalTreasureLevel) || 0)));
+      const lawThreads = Math.max(0, Math.floor(Number(player.lawThreads) || 0));
+      const reincarnations = Math.max(0, Math.floor(Number(player.reincarnationCount) || 0));
+      return (1 + natalLvl * 0.04) * (1 + lawThreads * 0.02) * (1 + reincarnations * 0.25);
     }
 
     recalculatePlayerStats() {
@@ -7407,19 +8118,23 @@
       const artAtk = Math.floor(((p.equippedArtifact && p.equippedArtifact.atk) || 0) * (1 + artRefine * 0.15));
       const artDef = Math.floor(((p.equippedArtifact && p.equippedArtifact.def) || 0) * (1 + artRefine * 0.15));
 
-      p.maxHp = Math.floor((base.hp + (pathBonus.hp || 0) + (compBonus.hp || 0) + armHp + artHp + (p.bonusHp || 0)) * (1 + phyHp));
-      p.maxMp = Math.floor((base.mp + (pathBonus.mp || 0) + (compBonus.mp || 0) + artMp + (p.bonusMp || 0)) * (1 + ((p.spiritualRoot && p.spiritualRoot.mpMod) || 0)));
-      p.totalAtk = Math.floor((base.atk + (pathBonus.atk || 0) + (compBonus.atk || 0) + wpnAtk + artAtk + (p.bonusAtk || 0)) * (1 + phyAtk) * ((p.spiritualRoot && p.spiritualRoot.dmgMod) || 1));
-      p.totalDef = Math.floor((base.def + (pathBonus.def || 0) + (compBonus.def || 0) + armDef + artDef + (p.bonusDef || 0)) * (1 + phyDef));
+      const realmPowerMult = this.getRealmPowerMultiplier(p);
+      const lawThreads = Math.max(0, Math.floor(Number(p.lawThreads) || 0));
 
-      let spdMod = 1.0;
+      p.maxHp = Math.floor((base.hp + (pathBonus.hp || 0) + (compBonus.hp || 0) + armHp + artHp + (p.bonusHp || 0)) * (1 + phyHp) * realmPowerMult);
+      p.maxMp = Math.floor((base.mp + (pathBonus.mp || 0) + (compBonus.mp || 0) + artMp + (p.bonusMp || 0)) * (1 + ((p.spiritualRoot && p.spiritualRoot.mpMod) || 0)) * realmPowerMult);
+      p.totalAtk = Math.floor((base.atk + (pathBonus.atk || 0) + (compBonus.atk || 0) + wpnAtk + artAtk + (p.bonusAtk || 0)) * (1 + phyAtk) * ((p.spiritualRoot && p.spiritualRoot.dmgMod) || 1) * realmPowerMult);
+      p.totalDef = Math.floor((base.def + (pathBonus.def || 0) + (compBonus.def || 0) + armDef + artDef + (p.bonusDef || 0)) * (1 + phyDef) * realmPowerMult);
+
+      let spdMod = 1.0 + lawThreads * 0.02;
       if (p.cheatPerk && p.cheatPerk.id === 'escape_master') spdMod += 0.5;
       if (p.spiritualRoot && p.spiritualRoot.spdMod) spdMod += p.spiritualRoot.spdMod;
       p.totalSpd = Math.floor((base.spd + (compBonus.spd || 0) + (p.bonusSpd || 0)) * spdMod);
 
-      p.totalCrit = 0.05 + ((pathBonus.crit || 0)) + ((p.spiritualRoot && p.spiritualRoot.critMod) || 0) + ((p.physique && p.physique.critBonus) || 0) + ((p.equippedWeapon && p.equippedWeapon.crit) || 0) + ((compBonus.crit || 0)) + (p.bonusCrit || 0);
+      const lawCrit = Math.min(0.25, lawThreads * 0.005);
+      p.totalCrit = 0.05 + ((pathBonus.crit || 0)) + ((p.spiritualRoot && p.spiritualRoot.critMod) || 0) + ((p.physique && p.physique.critBonus) || 0) + ((p.equippedWeapon && p.equippedWeapon.crit) || 0) + ((compBonus.crit || 0)) + (p.bonusCrit || 0) + lawCrit;
       p.totalCritDmg = 0.5 + (pathBonus.critDmg || 0);
-      p.maxLifespan = base.lifespan + (p.bonusLifespan || 0);
+      p.maxLifespan = base.immortal ? Infinity : (base.lifespan + (p.bonusLifespan || 0));
 
       if (p.curHp > p.maxHp) p.curHp = p.maxHp;
       if (p.curMp > p.maxMp) p.curMp = p.maxMp;
@@ -7457,6 +8172,15 @@
 
     tickCultivation() {
       const p = this.player;
+      if (window.neonAuth?.getUser()) {
+        if (Date.now() - this.lastServerCultivateAt >= 950) {
+          this.lastServerCultivateAt = Date.now();
+          this.sendAuthoritativeCommand('heartbeat').then(() => this.updateUI()).catch(error => {
+            console.warn('Nhịp trạng thái chưa được máy chủ xác nhận:', error);
+          });
+        }
+        return;
+      }
       this.ensureWorldState();
       const baseRealm = REALMS[p.realmIndex] || REALMS[REALMS.length - 1];
       if (p.exp >= baseRealm.maxExp) return;
@@ -7465,6 +8189,11 @@
       let expGain = baseExpPerSec * (p.comprehension / 100);
       if (p.spiritualRoot && p.spiritualRoot.speedMod) expGain *= p.spiritualRoot.speedMod;
       if (p.physique && p.physique.expBonus) expGain *= (1 + p.physique.expBonus);
+      if (p.realmIndex >= 22 && p.realmIndex <= 25) {
+        const loc = p.worldLocation || 'region_1';
+        expGain *= (loc === 'region_4' || loc === 'region_5') ? 1.15 : 0.90;
+      }
+      expGain *= 1 + (Math.max(0, Number(p.lawThreads) || 0) * 0.015) + (Math.max(0, Number(p.reincarnationCount) || 0) * 0.25);
       if (p.worldResidence && p.worldResidence.regionId === p.worldLocation) {
         expGain *= 1 + ((p.worldResidence.level || 0) * 0.05);
       }
@@ -7491,6 +8220,7 @@
 
     tickTime() {
       const p = this.player;
+      if (window.neonAuth?.getUser()) return;
       this.timeCounter = (this.timeCounter || 0) + 1;
       if (this.timeCounter >= 60) {
         this.timeCounter = 0;
@@ -7505,8 +8235,19 @@
             this.addLog(`[Kim Thủ Chỉ] Tích lũy 1 năm tu đạo: +50 Điểm Thiên Cơ!`, 'system');
           }
 
-          this.refreshMarket();
-          if (p.age >= p.maxLifespan) {
+          this.refreshMarket(true);
+          const curRealm = REALMS[p.realmIndex] || REALMS[0];
+          if (curRealm.immortal || p.realmIndex >= 26) {
+            const lastTrib = Number(p.lastTribulationAge || 0);
+            if (Math.floor(p.age / 50) > Math.max(0, Math.floor(lastTrib / 50))) {
+              p.lastTribulationAge = p.age;
+              p.tribulationSurvived = (p.tribulationSurvived || 0) + 1;
+              const tempExp = this.addCultivationExp(Math.floor(curRealm.maxExp * 0.05));
+              p.bonusHp = (p.bonusHp || 0) + Math.max(50, Math.floor(curRealm.hp * 0.01));
+              this.recalculatePlayerStats();
+              this.addLog(`⚡ ĐỊNH KỲ THIÊN KIẾP (Tuổi ${p.age})! Vượt qua tiểu kiếp bình an: +${tempExp} Tu Vi, tôi luyện Khí Huyết vĩnh viễn!`, 'golden');
+            }
+          } else if (p.age >= p.maxLifespan) {
             this.pauseLoops();
             this.handleDeathByAge();
             return;
@@ -7540,6 +8281,19 @@
       }
 
       sound.playMeditateDing();
+      if (window.neonAuth?.getUser()) {
+        const previousExp = p.exp;
+        this.sendAuthoritativeCommand('gather_qi').then(result => {
+          const gain = result.state.character.exp - previousExp;
+          this.renderer.addFloatingText(`+${gain} Tu Vi`, 320, 160, '#38bdf8');
+          this.renderer.addShockwave(320, 214, '#38bdf8', 85);
+          this.renderer.spawnQiParticles();
+          this.updateUI();
+        }).catch(error => {
+          this.addLog(`⚠️ Máy chủ từ chối Tụ Linh: ${error.message}`, 'warning');
+        });
+        return;
+      }
       let gain = Math.max(2, Math.floor(Math.sqrt(baseRealm.maxExp) * CULTIVATION_BALANCE.activeGatherRate * (p.comprehension / 100)));
       if (p.teaBuffUntil && Date.now() < p.teaBuffUntil) {
         gain *= 2;
@@ -7564,84 +8318,78 @@
         return;
       }
 
-      if (p.realmIndex >= REALMS.length - 1) {
-        this.addLog('Đạo hữu đã đạt cảnh giới tối cao của phiên bản hiện tại.', 'golden');
-        return;
-      }
-
-      const realm = REALMS[p.realmIndex] || REALMS[REALMS.length - 1];
-
-      if (p.exp < realm.maxExp) {
-        this.addLog(`Tu vi chưa đạt đỉnh phong (${p.exp}/${realm.maxExp}), cưỡng ép đột phá ắt tẩu hỏa nhập ma!`, 'warning');
-        return;
-      }
-
       this.breakthroughInProgress = true;
       this.updateUI();
-
-      let successChance = realm.rate;
-      successChance += (p.comprehension - 80) * 0.002;
-      if (p.physique && p.physique.breakBonus) successChance += p.physique.breakBonus;
-
-      let usedPill = null;
-      const pillId = realm.pillNeeded ? this.getPillIdByName(realm.pillNeeded) : null;
-      if (pillId && p.inventory[pillId] > 0) {
-        const quality = this.consumeInventoryQuality(pillId);
-        const pill = ITEMS[pillId];
-        usedPill = realm.pillNeeded;
-        successChance += (pill?.breakBonus || 0.35) * this.getItemQualityMultiplier(pillId, quality);
-      } else if (p.daoTamBuff > 0) {
-        successChance += p.daoTamBuff;
-        usedPill = 'Đạo Tâm Đan';
-        p.daoTamBuff = 0;
-      } else if (p.inventory['pill_daotam'] > 0) {
-        const quality = this.consumeInventoryQuality('pill_daotam');
-        usedPill = 'Đạo Tâm Đan';
-        successChance += (ITEMS.pill_daotam?.breakBonus || 0.20) * this.getItemQualityMultiplier('pill_daotam', quality);
-      }
-
-      if (p.cheatPerk && p.cheatPerk.id === 'breakthrough_guard') {
-        successChance += 0.30;
-      }
-
-      successChance = Math.min(0.98, Math.max(0.05, successChance));
+      const previous = {
+        realmIndex: p.realmIndex,
+        exp: p.exp,
+        maxHp: p.maxHp,
+        maxMp: p.maxMp,
+        totalAtk: p.totalAtk,
+        totalDef: p.totalDef,
+        maxLifespan: p.maxLifespan
+      };
+      const realm = REALMS[p.realmIndex] || REALMS[REALMS.length - 1];
+      const finishBreakthrough = async () => {
+        try {
+          const result = await this.sendAuthoritativeCommand('breakthrough');
+          const outcome = result.state?.character?.lastBreakthrough;
+          if (!outcome) throw new Error('Máy chủ không trả kết quả đột phá.');
+          this.applyAuthoritativeState(result.state, true);
+          this.recalculatePlayerStats();
+          this.resolveBreakthrough(outcome, previous, true);
+        } catch (error) {
+          this.breakthroughInProgress = false;
+          this.addLog(`⚠️ Máy chủ từ chối đột phá: ${error.message}`, 'warning');
+          this.updateUI();
+        }
+      };
 
       if (realm.isMajorBreakthrough || realm.isAscension) {
         this.renderer.setScene(SCENES.TRIBULATION);
         this.addLog(`⚡ CỬU THIÊN THẦN LÔI HẠNG GIÁNG! Đạo hữu dẫn động Thiên Kiếp đột phá 【${realm.major}】!`, 'danger');
         sound.playThunder();
-
-        setTimeout(() => {
-          this.resolveBreakthrough(successChance, usedPill);
-        }, 3500);
+        setTimeout(finishBreakthrough, 3500);
       } else {
-        this.resolveBreakthrough(successChance, usedPill);
+        finishBreakthrough();
       }
     }
 
-    resolveBreakthrough(successChance, usedPill) {
+    resolveBreakthrough(outcome, previous, serverConfirmed = false) {
       // Chỉ xử lý một lần cho mỗi lần bấm đột phá, kể cả khi có callback cũ bị gọi lại.
       if (!this.breakthroughInProgress) return;
       this.breakthroughInProgress = false;
 
       const p = this.player;
       if (!p) return;
-      const oldRealm = REALMS[p.realmIndex];
-      const oldHp = p.maxHp;
-      const oldMp = p.maxMp;
-      const oldAtk = p.totalAtk;
-      const oldDef = p.totalDef;
-      const oldLifespan = p.maxLifespan;
-      const oldExp = p.exp;
-
-      const isSuccess = Math.random() < successChance;
+      const prev = previous || {
+        realmIndex: p.realmIndex,
+        maxHp: p.maxHp,
+        maxMp: p.maxMp,
+        totalAtk: p.totalAtk,
+        totalDef: p.totalDef,
+        maxLifespan: p.maxLifespan,
+        exp: p.exp
+      };
+      const oldRealm = REALMS[prev.realmIndex] || REALMS[0];
+      const oldHp = prev.maxHp ?? p.maxHp ?? 150;
+      const oldMp = prev.maxMp ?? p.maxMp ?? 60;
+      const oldAtk = prev.totalAtk ?? p.totalAtk ?? 25;
+      const oldDef = prev.totalDef ?? p.totalDef ?? 12;
+      const oldLifespan = prev.maxLifespan ?? p.maxLifespan ?? 100;
+      const oldExp = prev.exp ?? p.exp ?? 0;
+      const outcomeObj = (typeof outcome === 'object' && outcome !== null) ? outcome : { success: Boolean(outcome) };
+      const usedPill = outcomeObj.usedPill ? (ITEMS[outcomeObj.usedPill]?.name || outcomeObj.usedPill) : null;
+      const isSuccess = Boolean(outcomeObj.success);
 
       if (isSuccess) {
-        p.realmIndex = Math.min(REALMS.length - 1, p.realmIndex + 1);
+        p.realmIndex = Math.min(REALMS.length - 1, (prev.realmIndex ?? 0) + 1);
         p.exp = 0;
         this.recalculatePlayerStats();
-        p.curHp = p.maxHp;
-        p.curMp = p.maxMp;
+        if (!serverConfirmed) {
+          p.curHp = p.maxHp;
+          p.curMp = p.maxMp;
+        }
 
         const newRealm = REALMS[p.realmIndex] || REALMS[REALMS.length - 1];
         sound.playBreakthrough();
@@ -7655,11 +8403,20 @@
         this.renderer.spawnAscensionSparks(320, 200, '#fbbf24', 45);
 
         this.addLog(`✨ ĐỘT PHÁ THÀNH CÔNG! Chúc mừng đạo hữu ngưng tụ đại đạo, thăng tiến 【${newRealm.name}】!`, 'golden');
-        if (usedPill) this.addLog(`Đã tiêu hao 1 viên 【${usedPill}】 hộ trì kinh mạch bình an!`, 'loot');
-        this.addLog(`Chỉ số tăng vọt! Thọ nguyên tăng lên ${p.maxLifespan} tuổi!`, 'system');
+        if (outcomeObj.heavensRootExempt) {
+          this.addLog(`🌟 【Thiên Linh Căn】 phát huy thiên tư: Miễn hoàn toàn bình cảnh Trúc Cơ / Kết Đan!`, 'golden');
+        } else if (usedPill) {
+          this.addLog(`Đã tiêu hao 1 viên 【${usedPill}】 hộ trì kinh mạch bình an!`, 'loot');
+        }
+        const lifespanLogText = newRealm.immortal ? 'Vô hạn (Chịu Thiên Kiếp định kỳ)' : `${p.maxLifespan} tuổi`;
+        this.addLog(`Chỉ số tăng vọt! Thọ nguyên: ${lifespanLogText}!`, 'system');
 
-        if (newRealm.isAscension) {
-          this.addLog(`🌟 PHI THĂNG TIÊN GIỚI! Đạo hữu đã vượt qua cửu cửu thiên kiếp, công đức viên mãn, phi thăng hóa tiên!`, 'golden');
+        if (newRealm.plane === 'linh_gioi' && oldRealm.plane === 'nhan_gioi') {
+          this.addLog(`🌌 PHI THĂNG LINH GIỚI! Đạo hữu bước vào Luyện Hư Kỳ, thọ nguyên vô hạn và bắt đầu đối mặt Thiên Kiếp định kỳ!`, 'golden');
+        } else if (newRealm.plane === 'tien_gioi' && oldRealm.plane === 'linh_gioi') {
+          this.addLog(`🌟 PHI THĂNG CHÂN TIÊN GIỚI! Đạo hữu vượt Cửu Cửu Tiên Kiếp, ngưng tụ Tiên Thể, bước lên Thượng Giới trường sinh!`, 'golden');
+        } else if (newRealm.isDaoAncestral) {
+          this.addLog(`👑 CHỨNG ĐẠO TỔ CHÍ TÔN! Vạn pháp quy nhất, vĩnh hằng bất diệt! Mở khóa Thần Thông Tán Đạo Trọng Tu!`, 'golden');
         }
 
         const gains = {
@@ -7667,7 +8424,7 @@
           mp: Math.max(0, p.maxMp - oldMp),
           atk: Math.max(0, p.totalAtk - oldAtk),
           def: Math.max(0, p.totalDef - oldDef),
-          lifespan: Math.max(0, p.maxLifespan - oldLifespan)
+          lifespan: newRealm.immortal ? 'Vô hạn' : Math.max(0, p.maxLifespan - oldLifespan)
         };
 
         this.showBreakthroughModal({
@@ -7676,7 +8433,8 @@
           newRealm,
           gains,
           usedPill,
-          isAscension: !!newRealm.isAscension
+          heavensRootExempt: Boolean(outcomeObj.heavensRootExempt),
+          isAscension: Boolean(newRealm.isAscension || newRealm.isImmortalAscension || newRealm.isDaoAncestral || (newRealm.plane !== oldRealm.plane))
         });
       } else {
         sound.playHurt();
@@ -7687,13 +8445,13 @@
         this.renderer.spawnHeartDemonSmoke(320, 200, 35);
         this.renderer.triggerShake(16, 8);
 
-        p.exp = Math.floor(p.exp * 0.6);
+        p.exp = Math.floor(oldExp * 0.6);
         const savedByCheat = !!(p.cheatPerk && p.cheatPerk.id === 'breakthrough_guard');
 
         if (savedByCheat) {
           this.addLog(`💔 Đột phá thất bại! May nhờ có 【Thiên Đạo Hộ Thể】 bảo hộ chân nguyên, miễn trừ tâm ma phản phệ!`, 'system');
         } else {
-          p.curHp = Math.max(1, Math.floor(p.curHp * 0.3));
+          if (!serverConfirmed) p.curHp = Math.max(1, Math.floor(p.curHp * 0.3));
           this.addLog(`💀 Đột phá thất bại! Bị lôi kiếp cùng tâm ma phản phệ, thổ huyết trọng thương, mất đi 40% tu vi!`, 'danger');
         }
 
@@ -7752,20 +8510,29 @@
 
         if (gainsBox) gainsBox.style.display = 'block';
         if (gainsGrid) {
+          const lifeText = data.gains.lifespan === 'Vô hạn' ? 'Vô hạn (Thiên Kiếp)' : `+${data.gains.lifespan} Năm`;
           gainsGrid.innerHTML = `
-            <div class="bt-gain-pill text-red">🩸 Khí Huyết: +${data.gains.hp} HP</div>
-            <div class="bt-gain-pill text-cyan">💧 Linh Lực: +${data.gains.mp} MP</div>
-            <div class="bt-gain-pill text-red">⚔️ Công Kích: +${data.gains.atk}</div>
-            <div class="bt-gain-pill text-emerald">🛡️ Phòng Ngự: +${data.gains.def}</div>
-            <div class="bt-gain-pill text-gold">⏳ Thọ Nguyên: +${data.gains.lifespan} Năm</div>
+            <div class="bt-gain-pill text-red">🩸 Khí Huyết: +${this.formatCultivationNumber(data.gains.hp)} HP</div>
+            <div class="bt-gain-pill text-cyan">💧 Linh Lực: +${this.formatCultivationNumber(data.gains.mp)} MP</div>
+            <div class="bt-gain-pill text-red">⚔️ Công Kích: +${this.formatCultivationNumber(data.gains.atk)}</div>
+            <div class="bt-gain-pill text-emerald">🛡️ Phòng Ngự: +${this.formatCultivationNumber(data.gains.def)}</div>
+            <div class="bt-gain-pill text-gold">⏳ Thọ Nguyên: ${lifeText}</div>
           `;
         }
 
         if (noteEl) {
-          if (data.usedPill) {
+          if (data.heavensRootExempt) {
+            noteEl.innerHTML = `🌟 <strong>Thiên Linh Căn</strong> hiển uy: Đột phá hoàn toàn không gặp bình cảnh, nhất khí quán thông!`;
+          } else if (data.usedPill) {
             noteEl.innerHTML = `✨ Đã tiêu hao 1 viên <strong>【${data.usedPill}】</strong> hộ trì tâm mạch, ngưng tụ đạo quả bình an vô sự!`;
+          } else if (data.newRealm?.isDaoAncestral) {
+            noteEl.innerHTML = `👑 Chứng Đạo Hỗn Độn, vạn pháp quy tông thành tựu Đạo Tổ Chí Tôn vĩnh hằng bất diệt!`;
+          } else if (data.newRealm?.plane === 'tien_gioi' && data.oldRealm?.plane === 'linh_gioi') {
+            noteEl.innerHTML = `🌟 Vượt Cửu Cửu Thiên Kiếp, chuyển hóa Tiên Linh Lực, phi thăng Chân Tiên Giới trường sinh!`;
+          } else if (data.newRealm?.plane === 'linh_gioi' && data.oldRealm?.plane === 'nhan_gioi') {
+            noteEl.innerHTML = `🌌 Phá giới phi thăng Trung Giới (Linh Giới), thoát ly phàm thọ, đối mặt Thiên Kiếp định kỳ!`;
           } else if (data.isAscension) {
-            noteEl.innerHTML = `🌟 Công đức viên mãn, vượt qua Cửu Cửu Thiên Kiếp, rũ bỏ phàm thai phi thăng Tiên Giới!`;
+            noteEl.innerHTML = `🌟 Công đức viên mãn, vượt qua Cửu Cửu Thiên Kiếp, tiến nhập đại cảnh giới mới!`;
           } else {
             noteEl.innerHTML = `✨ Đại đạo viên mãn, chúc mừng đạo hữu tiến thêm một bước trên con đường trường sinh bất tử!`;
           }
@@ -7856,7 +8623,11 @@
       else if (item.type === 'secret_tome') typeName = 'Tàn Quyển Bí Tịch';
       else if (item.type === 'pet_egg') typeName = 'Linh Thú Noãn';
 
-      if (iconEl) iconEl.innerHTML = getItemPixelSvg(item.id, 44);
+      if (iconEl) {
+        iconEl.innerHTML = getItemPixelSvg(item.id, 48);
+        iconEl.style.boxShadow = `0 0 25px ${rarityColor}40, inset 0 0 15px rgba(0, 0, 0, 0.8)`;
+        iconEl.style.borderColor = rarityColor;
+      }
       if (nameEl) {
         nameEl.textContent = `${item.name}${item.refineLevel ? ' +' + item.refineLevel : ''}`;
         nameEl.style.color = rarityColor;
@@ -7875,7 +8646,7 @@
       const statUses = this.getStatItemUseCount(item.id);
 
       if (descEl) descEl.textContent = item.desc || 'Bảo vật linh diệu ẩn chứa thiên cơ.';
-      if (priceEl) priceEl.textContent = `${item.price || 0} Linh Thạch`;
+      if (priceEl) priceEl.innerHTML = `<img src="assets/ui/icon_stone.png" class="currency-icon-img" alt="🪙"> <span class="text-gold">${item.price || 0}</span> Linh Thạch`;
 
       // Thuộc tính
       if (statsList) {
@@ -8142,8 +8913,29 @@
         return;
       }
 
-      p.spiritStones -= stoneCost;
-      p.inventory[reqOre] -= reqOreCount;
+      if (!window.neonAuth?.getUser()) {
+        p.spiritStones -= stoneCost;
+        p.inventory[reqOre] -= reqOreCount;
+      }
+
+      if (window.neonAuth?.getUser()) {
+        this.sendAuthoritativeCommand('refine_equipment', { itemId }).then(result => {
+          const outcome = result.state?.character?.lastRefineResult;
+          if (outcome?.success) {
+            sound.playBreakthrough();
+            this.addLog(`🔥 Máy chủ thối luyện thành công 【${item.name}】 lên +${outcome.level}!`, 'golden');
+          } else {
+            sound.playHurt();
+            this.addLog(`💥 Máy chủ xác nhận thối luyện 【${item.name}】 thất bại; nguyên liệu đã tiêu hao.`, 'danger');
+          }
+          const resolvedSlot = slot || (item.type === 'weapon' ? 'weapon' : item.type === 'armor' ? 'armor' : 'artifact');
+          const nextSource = outcome?.success ? `equipped_${resolvedSlot}` : source;
+          this.recalculatePlayerStats();
+          this.updateUI();
+          this.showItemDetail(item.id, nextSource);
+        }).catch(error => this.addLog(`Máy chủ từ chối thối luyện: ${error.message}`, 'warning'));
+        return;
+      }
 
       let successRate = 1.0;
       if (curLevel >= 9) successRate = 0.4;
@@ -8179,6 +8971,16 @@
     unequipItem(slot) {
       const p = this.player;
       if (!p) return;
+      if (window.neonAuth?.getUser()) {
+        this.sendAuthoritativeCommand('unequip_item', { slot }).then(() => {
+          this.recalculatePlayerStats();
+          sound.playClick();
+          this.updateUI();
+          this.renderInventoryUI();
+          this.addLog(`Máy chủ xác nhận tháo trang bị ở ô ${slot}.`, 'system');
+        }).catch(error => this.addLog(`Máy chủ từ chối tháo trang bị: ${error.message}`, 'warning'));
+        return;
+      }
       if (slot === 'weapon' && p.equippedWeapon) {
         const id = p.equippedWeapon.id;
         if (id) p.inventory[id] = (p.inventory[id] || 0) + 1;
@@ -8264,6 +9066,33 @@
         return;
       }
 
+      if (window.neonAuth?.getUser()) {
+        this.sendAuthoritativeCommand('explore_region').then(result => {
+          const encounter = result.state?.character?.lastExplore;
+          if (!encounter) throw new Error('Máy chủ không trả kết quả khám phá.');
+          if (encounter.discoveryStones) {
+            sound.playCheatSystem();
+            this.addLog(`🌀 [Kim Thủ Chỉ] Server thưởng lần đầu khám phá 【${this.currentRegion.name}】: +${encounter.discoveryStones} Linh Thạch!`, 'system');
+          }
+          if (encounter.outcome === 'combat') {
+            const monster = MONSTERS[encounter.monsterId];
+            if (!monster || !this.combatEngine) throw new Error('Máy chủ trả về yêu thú không hợp lệ.');
+            this.combatEngine.startCombat(this.player, monster);
+          } else if (encounter.outcome === 'event') {
+            const event = RANDOM_EVENTS.find(entry => entry.id === encounter.eventId);
+            if (!event) throw new Error('Máy chủ trả về kỳ ngộ không hợp lệ.');
+            this.showEventModal(event);
+          } else if (encounter.outcome === 'loot') {
+            sound.playLoot();
+            const item = ITEMS[encounter.itemId];
+            this.addLog(`🌿 Server xác nhận tìm thấy 【${item?.name || encounter.itemId}】 x${encounter.quantity}, +${encounter.spiritStones} Linh Thạch.`, 'loot');
+          }
+          this.updateUI();
+          this.renderInventoryUI();
+        }).catch(error => this.addLog(`⚠️ Máy chủ từ chối khám phá: ${error.message}`, 'warning'));
+        return;
+      }
+
       if (p.cheatCore && p.cheatCore.id === 'signin') {
         if (!p.signedRegions[this.currentRegion.id]) {
           p.signedRegions[this.currentRegion.id] = true;
@@ -8337,7 +9166,11 @@
     }
 
     getWorldTravelCost(region) {
-      return 20 + Math.max(0, region.reqRealmIndex) * 5;
+      const baseCost = 20 + Math.max(0, region.reqRealmIndex) * 5;
+      if (this.player && (this.player.realmIndex || 0) >= 10) {
+        return Math.max(1, Math.floor(baseCost * 0.7));
+      }
+      return baseCost;
     }
 
     travelToWorldRegion(regionId) {
@@ -8345,6 +9178,26 @@
       if (!p) return;
       this.ensureWorldState();
       const region = this.getWorldRegion(regionId);
+      if (window.neonAuth?.getUser()) {
+        this.sendAuthoritativeCommand('travel_region', { regionId }).then(result => {
+          const travel = result.state.character.lastTravel;
+          this.currentRegion = region;
+          p.worldLocation = region.id;
+          p.worldGridPosition = { x: region.gridX, y: region.gridY };
+          this.worldEncounter = null;
+          if (travel.from === travel.to) {
+            this.addLog(`Đạo hữu đang ở 【${region.name}】.`, 'system');
+          } else {
+            this.addLog(`🧭 Đạo hữu vượt qua ${travel.cost} Linh Thạch truyền tống, đặt chân đến 【${region.name}】!`, 'system');
+          }
+          sound.playClick();
+          this.renderOpenWorldUI();
+          this.updateUI();
+        }).catch(error => {
+          this.addLog(`⚠️ Máy chủ từ chối di chuyển: ${error.message}`, 'warning');
+        });
+        return;
+      }
       if (p.realmIndex < region.reqRealmIndex) {
         const reqRealm = REALMS[region.reqRealmIndex];
         this.addLog(`Chưa đủ tu vi để đi đến 【${region.name}】! Cần 【${reqRealm.name}】.`, 'warning');
@@ -8391,6 +9244,23 @@
       this.ensureWorldState();
       const region = this.getWorldRegion(p.worldLocation);
       this.currentRegion = region;
+      if (window.neonAuth?.getUser()) {
+        this.sendAuthoritativeCommand('meet_world_traveler').then(result => {
+          const travelerId = result.state?.character?.lastTravelerEncounter;
+          const traveler = WORLD_TRAVELERS.find(item => item.id === travelerId);
+          if (traveler) {
+            this.worldEncounter = traveler;
+            const realm = REALMS[Math.min(traveler.realmIndex, REALMS.length - 1)];
+            const celebPrefix = traveler.isCelebrity ? '🌟 [Danh Nhân Xuyên Không] ' : '🤝 ';
+            this.addLog(`${celebPrefix}Gặp 【${traveler.name}】 — ${traveler.title}, cảnh giới 【${realm.name}】 tại 【${region.name}】.`, 'golden');
+            if (traveler.quote) this.addLog(`💬 ${traveler.name}: "${traveler.quote}"`, 'system');
+            this.renderOpenWorldUI();
+          } else {
+            this.exploreWorld();
+          }
+        }).catch(error => this.addLog(`Máy chủ từ chối thám hiểm: ${error.message}`, 'warning'));
+        return;
+      }
       if (p.realmIndex < region.reqRealmIndex) {
         this.exploreWorld();
         return;
@@ -8408,6 +9278,20 @@
     meetWorldTraveler() {
       const p = this.player;
       if (!p) return;
+      if (window.neonAuth?.getUser()) {
+        this.sendAuthoritativeCommand('meet_world_traveler').then(result => {
+          const travelerId = result.state?.character?.lastTravelerEncounter;
+          this.worldEncounter = WORLD_TRAVELERS.find(item => item.id === travelerId) || null;
+          if (this.worldEncounter) {
+            const realm = REALMS[Math.min(this.worldEncounter.realmIndex, REALMS.length - 1)];
+            const celebPrefix = this.worldEncounter.isCelebrity ? '🌟 [Danh Nhân Xuyên Không] ' : '🤝 ';
+            this.addLog(`${celebPrefix}Gặp 【${this.worldEncounter.name}】 — ${this.worldEncounter.title}, cảnh giới 【${realm.name}】.`, 'golden');
+            if (this.worldEncounter.quote) this.addLog(`💬 ${this.worldEncounter.name}: "${this.worldEncounter.quote}"`, 'system');
+          } else this.addLog('Khu vực này hiện không có đạo hữu lữ hành.', 'system');
+          this.renderOpenWorldUI();
+        }).catch(error => this.addLog(`Máy chủ từ chối tìm đạo hữu: ${error.message}`, 'warning'));
+        return;
+      }
       this.ensureWorldState();
       const travelers = WORLD_TRAVELERS.filter(t => t.regionId === p.worldLocation);
       if (travelers.length === 0) {
@@ -8420,7 +9304,9 @@
       p.worldEncounterRewardClaimed = false;
       if (!p.worldMetTravelers.includes(traveler.id)) p.worldMetTravelers.push(traveler.id);
       const realm = REALMS[Math.min(traveler.realmIndex, REALMS.length - 1)];
-      this.addLog(`🤝 Gặp 【${traveler.name}】 — ${traveler.title}, cảnh giới 【${realm.name}】 tại 【${this.currentRegion.name}】.`, 'golden');
+      const celebPrefix = traveler.isCelebrity ? '🌟 [Danh Nhân Xuyên Không] ' : '🤝 ';
+      this.addLog(`${celebPrefix}Gặp 【${traveler.name}】 — ${traveler.title}, cảnh giới 【${realm.name}】 tại 【${this.currentRegion.name}】.`, 'golden');
+      if (traveler.quote) this.addLog(`💬 ${traveler.name}: "${traveler.quote}"`, 'system');
       sound.playClick();
       this.renderOpenWorldUI();
       this.saveToLocalStorage();
@@ -8430,6 +9316,18 @@
       const player = this.player;
       const traveler = this.worldEncounter;
       if (!player || !traveler) return;
+      if (window.neonAuth?.getUser()) {
+        this.sendAuthoritativeCommand('socialize_world_traveler').then(result => {
+          const reward = result.state?.character?.lastTravelerSocialReward;
+          if (traveler.socialQuote) this.addLog(`💬 ${traveler.name}: "${traveler.socialQuote}"`, 'golden');
+          this.addLog(`🍵 Đạo hữu luận đạo cùng 【${traveler.name}】, nhận ${reward?.spiritStones || 0} Linh Thạch.`, 'loot');
+          sound.playLoot();
+          this.worldEncounter = null;
+          this.renderOpenWorldUI();
+          this.updateUI();
+        }).catch(error => this.addLog(`Máy chủ từ chối giao du: ${error.message}`, 'warning'));
+        return;
+      }
       this.ensureWorldState();
       if (player.worldEncounterRewardClaimed) {
         this.addLog(`【${traveler.name}】 đã nhận lời giao du trong lần gặp này. Hãy khám phá tiếp để gặp lại đạo hữu.`, 'warning');
@@ -8439,8 +9337,9 @@
 
       player.worldEncounterRewardClaimed = true;
       player.worldRelations[traveler.id] = (player.worldRelations[traveler.id] || 0) + 1;
-      const gift = 40 + traveler.realmIndex * 10;
+      const gift = 40 + traveler.realmIndex * 10 + (traveler.isCelebrity ? 50 : 0);
       player.spiritStones += gift;
+      if (traveler.socialQuote) this.addLog(`💬 ${traveler.name}: "${traveler.socialQuote}"`, 'golden');
       this.addLog(`🍵 Đạo hữu cùng 【${traveler.name}】 luận đạo giao du. Tình hữu nghị tăng lên, nhận ${gift} Linh Thạch!`, 'loot');
       sound.playLoot();
       this.updateUI();
@@ -8451,6 +9350,16 @@
       const p = this.player;
       const traveler = this.worldEncounter;
       if (!p || !traveler) return;
+      if (window.neonAuth?.getUser()) {
+        this.sendAuthoritativeCommand('recruit_world_traveler').then(() => {
+          this.addLog(`🏳️ 【${traveler.name}】 gia nhập 【${p.worldFaction.name}】 theo xác nhận của máy chủ.`, 'golden');
+          sound.playBreakthrough();
+          this.worldEncounter = null;
+          this.renderOpenWorldUI();
+          this.updateUI();
+        }).catch(error => this.addLog(`Máy chủ từ chối chiêu mộ: ${error.message}`, 'warning'));
+        return;
+      }
       if (!p.worldFaction) {
         this.addLog('Cần lập thế lực riêng trước khi chiêu mộ đồng đạo.', 'warning');
         return;
@@ -8490,6 +9399,15 @@
       const mottoInput = document.getElementById('world-faction-motto');
       const name = nameInput ? nameInput.value.trim() : '';
       const motto = mottoInput ? mottoInput.value.trim() : '';
+      if (window.neonAuth?.getUser()) {
+        this.sendAuthoritativeCommand('create_world_faction', { name, motto }).then(() => {
+          this.addLog(`🏯 Lập 【${name}】 thành công trên máy chủ tại 【${this.currentRegion.name}】!`, 'golden');
+          sound.playBreakthrough();
+          this.updateUI();
+          this.renderOpenWorldUI();
+        }).catch(error => this.addLog(`Máy chủ từ chối lập thế lực: ${error.message}`, 'warning'));
+        return;
+      }
       if (name.length < 2 || name.length > 24) {
         this.addLog('Tên thế lực cần dài từ 2 đến 24 ký tự.', 'warning');
         return;
@@ -8521,6 +9439,14 @@
     upgradeWorldFaction() {
       const p = this.player;
       if (!p || !p.worldFaction) return;
+      if (window.neonAuth?.getUser()) {
+        this.sendAuthoritativeCommand('upgrade_world_faction').then(() => {
+          this.addLog(`🏗️ 【${p.worldFaction.name}】 đã được nâng cấp trên máy chủ.`, 'golden');
+          this.updateUI();
+          this.renderOpenWorldUI();
+        }).catch(error => this.addLog(`Máy chủ từ chối nâng cấp thế lực: ${error.message}`, 'warning'));
+        return;
+      }
       const faction = p.worldFaction;
       faction.level = faction.level || 1;
       if (faction.level >= 5) {
@@ -8545,6 +9471,15 @@
       if (!p) return;
       this.ensureWorldState();
       const region = this.getWorldRegion(p.worldLocation);
+      if (window.neonAuth?.getUser()) {
+        this.sendAuthoritativeCommand('build_world_residence').then(() => {
+          this.addLog(`🏠 Máy chủ xác nhận xây dựng/nâng cấp cư trú tại 【${region.name}】.`, 'golden');
+          sound.playLoot();
+          this.updateUI();
+          this.renderOpenWorldUI();
+        }).catch(error => this.addLog(`Máy chủ từ chối xây cư trú: ${error.message}`, 'warning'));
+        return;
+      }
       if (p.worldResidence && p.worldResidence.regionId !== region.id) {
         this.addLog(`Đạo hữu đã có cư trú tại 【${this.getWorldRegion(p.worldResidence.regionId).name}】. Hãy nâng cấp hoặc di chuyển cư trú sau.`, 'warning');
         return;
@@ -8580,6 +9515,15 @@
       const p = this.player;
       const faction = WORLD_FACTIONS.find(item => item.id === factionId);
       if (!p || !faction) return;
+      if (window.neonAuth?.getUser()) {
+        this.sendAuthoritativeCommand('form_world_alliance', { factionId }).then(() => {
+          this.addLog(`🤝 Máy chủ xác nhận kết minh cùng 【${faction.name}】.`, 'golden');
+          sound.playBreakthrough();
+          this.updateUI();
+          this.renderOpenWorldUI();
+        }).catch(error => this.addLog(`Máy chủ từ chối kết minh: ${error.message}`, 'warning'));
+        return;
+      }
       if (!p.worldFaction) {
         this.addLog('Cần lập thế lực riêng trước khi kết minh.', 'warning');
         return;
@@ -8634,6 +9578,29 @@
     resolveEventChoice(action) {
       const p = this.player;
       sound.playClick();
+
+      if (window.neonAuth?.getUser()) {
+        this.sendAuthoritativeCommand('resolve_world_event', { action }).then(result => {
+          const resolution = result.state?.character?.lastEventResolution;
+          if (!resolution || resolution.action !== action) throw new Error('Máy chủ không xác nhận lựa chọn kỳ ngộ.');
+          if (action === 'fight_cultist') {
+            const monster = MONSTERS[resolution.monsterId];
+            if (!monster || !this.combatEngine) throw new Error('Máy chủ trả về yêu thú không hợp lệ.');
+            this.combatEngine.startCombat(this.player, monster);
+          } else {
+            const rewards = Object.entries(resolution.items || {}).map(([id, qty]) => `${ITEMS[id]?.name || id} x${qty}`);
+            if (resolution.spiritStones) rewards.push(`${resolution.spiritStones > 0 ? '+' : ''}${resolution.spiritStones} Linh Thạch`);
+            if (resolution.expGain) rewards.push(`+${resolution.expGain} Tu Vi`);
+            if (resolution.curHp !== undefined) rewards.push(`HP còn ${resolution.curHp}`);
+            if (resolution.age !== undefined) rewards.push(`tuổi ${resolution.age}`);
+            const text = rewards.length ? ` Máy chủ xác nhận: ${rewards.join(', ')}.` : ' Máy chủ xác nhận lựa chọn.';
+            this.addLog(`Kỳ ngộ 【${resolution.eventId}】 đã được giải quyết.${text}`, action === 'rush' && resolution.curHp ? 'danger' : 'loot');
+          }
+          this.renderInventoryUI();
+          this.updateUI();
+        }).catch(error => this.addLog(`⚠️ Máy chủ từ chối lựa chọn kỳ ngộ: ${error.message}`, 'warning'));
+        return;
+      }
 
       switch (action) {
         case 'respect':
@@ -8690,10 +9657,12 @@
             break;
           }
           p.spiritStones = Math.max(0, p.spiritStones - 100);
-          p.age = Math.min(p.maxLifespan, p.age + 5);
+          p.age = (REALMS[p.realmIndex]?.immortal || p.realmIndex >= 26)
+            ? p.age + 5
+            : Math.min(p.maxLifespan, p.age + 5);
           const dealExpGain = this.addCultivationExp(3000);
           this.addLog(`Uống Huyết Đan tà đạo: Đổi 100 Linh Thạch và 5 năm thọ nguyên lấy ${dealExpGain} Tu Vi!`, 'danger');
-          if (p.age >= p.maxLifespan) this.handleDeathByAge();
+          if (!(REALMS[p.realmIndex]?.immortal || p.realmIndex >= 26) && p.age >= p.maxLifespan) this.handleDeathByAge();
           break;
         case 'flee':
           this.addLog('Đạo hữu lùi bước thần tốc, tà tu đuổi theo không kịp đành chửi thề bỏ đi.', 'system');
@@ -8704,6 +9673,17 @@
 
     triggerSignIn() {
       const p = this.player;
+      if (window.neonAuth?.getUser()) {
+        this.sendAuthoritativeCommand('claim_sign_in').then(result => {
+          const reward = result.state?.character?.lastSignInReward;
+          if (!reward) throw new Error('Máy chủ không trả phần thưởng điểm danh.');
+          sound.playCheatSystem();
+          this.addLog(`🌀 [Kim Thủ Chỉ] Server xác nhận điểm danh tuổi ${reward.age}: +${reward.spiritStones} Linh Thạch + ${reward.quantity} Tụ Khí Đan!`, 'system');
+          this.renderCheatUI();
+          this.updateUI();
+        }).catch(error => this.addLog(`⚠️ Máy chủ từ chối điểm danh: ${error.message}`, 'warning'));
+        return;
+      }
       if (p.lastSignInYear === p.age) {
         this.addLog(`Năm nay đạo hữu đã điểm danh nhận thưởng rồi! Hãy đợi sang năm mới!`, 'warning');
         return;
@@ -8720,6 +9700,24 @@
 
     triggerGachaSpin() {
       const p = this.player;
+      if (window.neonAuth?.getUser()) {
+        this.sendAuthoritativeCommand('gacha_spin').then(result => {
+          const reward = result.state?.character?.lastGachaReward;
+          if (!reward) throw new Error('Máy chủ không trả kết quả quay thưởng.');
+          const item = reward.itemId && ITEMS[reward.itemId];
+          sound.playCheatSystem();
+          if (item) {
+            this.addLog(`🎉 [RÚT THƯỞNG ${reward.tier}] Máy chủ trao 【${item.name}】 x1.`, reward.tier === 'SSR' ? 'golden' : 'loot');
+            if (reward.tier === 'SSR') sound.playBreakthrough();
+          } else {
+            this.addLog(`🎁 [RÚT THƯỞNG VẠN GIỚI] Máy chủ trao +${reward.spiritStones} Linh Thạch.`, 'loot');
+          }
+          this.renderCheatUI();
+          this.renderInventoryUI();
+          this.updateUI();
+        }).catch(error => this.addLog(`⚠️ Máy chủ từ chối quay thưởng: ${error.message}`, 'warning'));
+        return;
+      }
       if ((p.cheatPoints || 0) < 50) {
         this.addLog(`Điểm Thiên Cơ không đủ (cần 50 Điểm)! Hãy lịch luyện và tu đạo thêm!`, 'warning');
         return;
@@ -8750,6 +9748,15 @@
 
     upgradeSkillMastery() {
       const p = this.player;
+      if (window.neonAuth?.getUser()) {
+        this.sendAuthoritativeCommand('upgrade_skill_mastery').then(result => {
+          const mastery = result.state?.character?.skillMastery || p.skillMastery;
+          this.addLog(`🌀 Máy chủ xác nhận Đốn Ngộ thành công, kỹ năng đạt tầng ${mastery}.`, 'system');
+          sound.playCheatSystem();
+          this.updateUI();
+        }).catch(error => this.addLog(`Máy chủ từ chối Đốn Ngộ: ${error.message}`, 'warning'));
+        return;
+      }
       if ((p.skillMastery || 1) >= 5) {
         this.addLog('Kỹ năng đã đạt cảnh giới Xuất Thần Nhập Hóa cao nhất!', 'warning');
         return;
@@ -8828,7 +9835,7 @@
           return;
         }
       }
-      Object.entries(recipe.ingredients).forEach(([itemId, count]) => { p.inventory[itemId] -= count; });
+      if (!window.neonAuth?.getUser()) Object.entries(recipe.ingredients).forEach(([itemId, count]) => { p.inventory[itemId] -= count; });
 
       const mastery = this.getMasteryLevel('forge');
       const targetMin = recipe.reqRealmIndex >= 14 ? 57 : 48;
@@ -8847,10 +9854,6 @@
       };
 
       document.body.classList.add('crafting-active');
-      const canvasContainer = document.getElementById('canvas-viewport-container');
-      if (canvasContainer) canvasContainer.classList.remove('is-collapsed');
-      const canvasCollapsedBar = document.getElementById('canvas-collapsed-bar');
-      if (canvasCollapsedBar) canvasCollapsedBar.classList.add('hidden');
 
       this.renderer.setScene(SCENES.ALCHEMY);
       this.renderer.checkVisibilityAndResume();
@@ -8893,6 +9896,18 @@
       const sess = this.forgeSession;
       if (this.forgeInterval) clearInterval(this.forgeInterval);
       sess.active = false;
+      if (window.neonAuth?.getUser()) {
+        this.forgeSession = null;
+        this.sendAuthoritativeCommand('craft_recipe', { recipeId: sess.recipe.id }).then(result => {
+          const outcome = result.state?.character?.lastCraftResult;
+          if (outcome?.success) this.addLog(`🔨 Máy chủ rèn thành công 【${ITEMS[outcome.resultId]?.name || outcome.resultId}】 x${outcome.quantity}!`, 'loot');
+          else this.addLog('💥 Máy chủ xác nhận mẻ rèn thất bại; nguyên liệu đã tiêu hao.', 'danger');
+          sound.playLoot();
+          this.updateUI();
+        }).catch(error => this.addLog(`Máy chủ từ chối rèn: ${error.message}`, 'warning'));
+        this.updateForgePanelUI();
+        return;
+      }
       const purity = Math.round(sess.purity);
       const quality = Math.max(1, this.getAlchemyQuality(purity));
       const qualityInfo = this.getQualityInfo(quality);
@@ -9004,8 +10019,8 @@
         }
       }
 
-      for (const [itemId, count] of Object.entries(recipe.ingredients)) {
-        p.inventory[itemId] -= count;
+      if (!window.neonAuth?.getUser()) {
+        for (const [itemId, count] of Object.entries(recipe.ingredients)) p.inventory[itemId] -= count;
       }
 
       // Luyện đan yêu cầu khống hỏa chính xác hơn luyện khí; đan càng cao
@@ -9035,10 +10050,6 @@
       };
 
       document.body.classList.add('crafting-active');
-      const canvasContainer = document.getElementById('canvas-viewport-container');
-      if (canvasContainer) canvasContainer.classList.remove('is-collapsed');
-      const canvasCollapsedBar = document.getElementById('canvas-collapsed-bar');
-      if (canvasCollapsedBar) canvasCollapsedBar.classList.add('hidden');
 
       this.renderer.setScene(SCENES.ALCHEMY);
       this.renderer.checkVisibilityAndResume();
@@ -9093,6 +10104,18 @@
       const sess = this.alchemySession;
       if (this.alchemyInterval) clearInterval(this.alchemyInterval);
       sess.active = false;
+      if (window.neonAuth?.getUser()) {
+        this.alchemySession = null;
+        this.sendAuthoritativeCommand('craft_recipe', { recipeId: sess.recipe.id }).then(result => {
+          const outcome = result.state?.character?.lastCraftResult;
+          if (outcome?.success) this.addLog(`✨ Máy chủ luyện thành 【${ITEMS[outcome.resultId]?.name || outcome.resultId}】 x${outcome.quantity}!`, 'loot');
+          else this.addLog('💥 Máy chủ xác nhận luyện đan thất bại; nguyên liệu đã tiêu hao.', 'danger');
+          sound.playLoot();
+          this.updateUI();
+        }).catch(error => this.addLog(`Máy chủ từ chối luyện đan: ${error.message}`, 'warning'));
+        this.updateAlchemyPanelUI();
+        return;
+      }
 
       const purity = Math.round(sess.purity);
       const resultItem = ITEMS[sess.recipe.resultId];
@@ -9312,6 +10335,14 @@
       const p = this.player;
       if (!p) return;
       const region = WORLD_REGIONS.find(r => r.id === regionId) || WORLD_REGIONS[0];
+      if (window.neonAuth?.getUser()) {
+        this.sendAuthoritativeCommand('start_dungeon', { regionId: region.id }).then(() => {
+          this.addLog(`🌀 Máy chủ mở Bí Cảnh 【${region.name}】.`, 'golden');
+          this.renderDungeonMapUI();
+          this.updateUI();
+        }).catch(error => this.addLog(`Máy chủ từ chối mở bí cảnh: ${error.message}`, 'warning'));
+        return;
+      }
       if (p.realmIndex < region.reqRealmIndex) {
         this.addLog(`Cảnh giới chưa đủ để khai mở Bí Cảnh 【${region.name}】! (Cần: ${REALMS[region.reqRealmIndex].name})`, 'warning');
         return;
@@ -9328,6 +10359,15 @@
       if (!p || !p.dungeonState) return;
 
       if (confirm('Đạo hữu có chắc muốn rút lui khỏi Bí Cảnh? Tiến trình thám hiểm hiện tại sẽ được lưu giữ hoặc làm mới!')) {
+        if (window.neonAuth?.getUser()) {
+          this.sendAuthoritativeCommand('retreat_dungeon').then(() => {
+            const container = document.getElementById('dungeon-container');
+            if (container) container.classList.add('hidden');
+            this.addLog('💨 Máy chủ xác nhận rút lui khỏi Bí Cảnh.', 'system');
+            this.updateUI();
+          }).catch(error => this.addLog(`Máy chủ từ chối rút lui: ${error.message}`, 'warning'));
+          return;
+        }
         p.dungeonState = null;
         const container = document.getElementById('dungeon-container');
         if (container) container.classList.add('hidden');
@@ -9342,6 +10382,29 @@
       const node = p.dungeonState.nodes.find(n => n.id === nodeId);
       if (!node || node.status !== 'available') {
         this.addLog('Lối đi này hiện chưa mở hoặc đã hoàn thành!', 'warning');
+        return;
+      }
+
+      if (window.neonAuth?.getUser()) {
+        this.sendAuthoritativeCommand('enter_dungeon_node', { nodeId }).then(async result => {
+          const entry = result.state?.lastDungeonEntry;
+          if (entry?.combat && entry.monsterId) {
+            const started = await this.sendAuthoritativeCommand('start_combat', { monsterId: entry.monsterId });
+            const battle = started.state?.combat;
+            if (!battle) throw new Error('Máy chủ không khởi tạo được trận bí cảnh.');
+            const monster = JSON.parse(JSON.stringify(MONSTERS[entry.monsterId]));
+            if (node.type === 'elite') monster.name = `[Tinh Anh] ${monster.name}`;
+            if (node.type === 'boss') monster.name = `👑 [THỦ LĨNH] ${monster.name}`;
+            this.combatEngine.startCombat(this.player, monster, () => {
+              this.renderDungeonMapUI();
+              this.updateUI();
+            }, true, battle);
+          } else {
+            this.addLog(`Máy chủ xác nhận vượt qua phòng 【${node.name}】.`, 'loot');
+            this.renderDungeonMapUI();
+            this.updateUI();
+          }
+        }).catch(error => this.addLog(`Máy chủ từ chối vào phòng: ${error.message}`, 'warning'));
         return;
       }
 
@@ -9423,6 +10486,11 @@
     handleDungeonNodeCleared(nodeId) {
       const p = this.player;
       if (!p || !p.dungeonState) return;
+      if (window.neonAuth?.getUser()) {
+        this.renderDungeonMapUI();
+        this.updateUI();
+        return;
+      }
       const node = p.dungeonState.nodes.find(n => n.id === nodeId);
       if (!node) return;
 
@@ -9515,7 +10583,33 @@
       }
     }
 
-    refreshMarket() {
+    refreshMarket(forceServerRefresh = false, paid = false) {
+      if (this.isBrowserAuthLocked()) {
+        window.neonAuth?.open?.();
+        return;
+      }
+      if (window.neonAuth?.getUser()) {
+        if (!forceServerRefresh && this.serverState?.character?.marketStock) {
+          this.marketItems = Object.entries(this.serverState.character.marketStock)
+            .filter(([id]) => ITEMS[id])
+            .map(([id, stock]) => ({ ...JSON.parse(JSON.stringify(ITEMS[id])), stock }));
+          this.renderMarketUI();
+          return;
+        }
+        this.sendAuthoritativeCommand('refresh_market', { paid: Boolean(paid) }).then(() => {
+          sound.playClick();
+          if (paid) {
+            this.addLog('Đã tiêu tốn 20 Linh Thạch làm mới hàng hóa Phường Thị!', 'system');
+          } else {
+            this.addLog('Hàng hóa Phường Thị đã được làm mới!', 'system');
+          }
+          this.renderMarketUI();
+          this.updateUI();
+        }).catch(error => {
+          this.addLog(`⚠️ Chợ chưa thể làm mới: ${error.message}`, 'warning');
+        });
+        return;
+      }
       const keys = Object.keys(ITEMS);
       for (let i = keys.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
@@ -9529,6 +10623,17 @@
       const p = this.player;
       const item = (this.marketItems || []).find(entry => entry && entry.id === itemId);
       if (!item) return;
+      if (window.neonAuth?.getUser()) {
+        this.sendAuthoritativeCommand('buy_item', { itemId }).then(() => {
+          sound.playLoot();
+          this.addLog(`Đã mua 【${item.name}】 x1 từ Phường Thị với giá ${item.price} Linh Thạch.`, 'loot');
+          this.renderMarketUI();
+          this.updateUI();
+        }).catch(error => {
+          this.addLog(`⚠️ Máy chủ từ chối mua 【${item.name}】: ${error.message}`, 'warning');
+        });
+        return;
+      }
       if (item.stock !== undefined && item.stock <= 0) {
         this.addLog(`【${item.name}】 đã hết hàng trong Phường Thị.`, 'warning');
         return;
@@ -9551,6 +10656,18 @@
 
     sellItem(itemId) {
       const p = this.player;
+      if (window.neonAuth?.getUser()) {
+        const item = ITEMS[itemId];
+        this.sendAuthoritativeCommand('sell_item', { itemId }).then(() => {
+          sound.playClick();
+          this.addLog(`Đã bán 【${item?.name || itemId}】 x1 cho hệ thống, thu về ${this.getItemSellPrice(itemId)} Linh Thạch.`, 'loot');
+          this.renderInventoryUI();
+          this.updateUI();
+        }).catch(error => {
+          this.addLog(`⚠️ Máy chủ từ chối bán vật phẩm: ${error.message}`, 'warning');
+        });
+        return;
+      }
       const count = p.inventory[itemId] || 0;
       if (count <= 0) return;
 
@@ -9571,6 +10688,15 @@
       const p = this.player;
       const sect = SECTS.find(s => s.id === sectId);
       if (!sect) return;
+
+      if (this.serverRevision !== null && this.serverRevision !== undefined) {
+        this.sendAuthoritativeCommand('join_sect', { sectId: sect.id }).then(() => {
+          this.addLog(`🏯 Đạo hữu chính thức bái nhập 【${sect.name}】! Trở thành môn nhân sơn môn!`, 'golden');
+          this.updateUI();
+          this.saveToLocalStorage();
+        }).catch(error => this.addLog(`Không thể gia nhập tông môn: ${error.message}`, 'warning'));
+        return;
+      }
 
       if (p.sectId && p.sectId !== sect.id) {
         const oldSect = SECTS.find(item => item.id === p.sectId);
@@ -9615,6 +10741,20 @@
       const p = this.player;
       if (!p || !p.sectId) return;
 
+      if (this.serverRevision !== null && this.serverRevision !== undefined) {
+        this.sendAuthoritativeCommand('claim_sect_salary').then(result => {
+          const reward = result.state?.character?.lastSectSalaryReward;
+          const rank = this.getCurrentSectRank();
+          const salary = reward?.spiritStones || 0;
+          sound.playLoot();
+          this.renderer.addFloatingText(`+${salary} Linh Thạch`, 320, 160, '#38bdf8');
+          this.addLog(`Nhận bổng lộc hàng năm của chức vị 【${rank?.rank || 'Tạp Dịch'}】: +${salary} Linh Thạch!`, 'loot');
+          this.updateUI();
+          this.saveToLocalStorage();
+        }).catch(error => this.addLog(`Không thể nhận bổng lộc: ${error.message}`, 'warning'));
+        return;
+      }
+
       if (p.sectSalaryClaimedYear === p.age) {
         this.addLog(`Năm ${p.age} đạo hữu đã nhận bổng lộc tông môn rồi!`, 'warning');
         return;
@@ -9636,6 +10776,18 @@
       if (!p || !p.sectId) return;
       const quest = SECT_QUESTS.find(q => q.id === questId);
       if (!quest) return;
+
+      if (this.serverRevision !== null && this.serverRevision !== undefined) {
+        this.sendAuthoritativeCommand('complete_sect_quest', { questId }).then(result => {
+          const reward = result.state?.character?.lastSectQuestReward || {};
+          this.addLog(`Hoàn thành nhiệm vụ 【${quest.name}】! Nhận +${reward.contrib || 0} Điểm Cống Hiến${reward.spiritStones ? `, +${reward.spiritStones} Linh Thạch` : ''}!`, 'loot');
+          sound.playLoot();
+          this.checkSectPromotion();
+          this.updateUI();
+          this.saveToLocalStorage();
+        }).catch(error => this.addLog(`Không thể nộp nhiệm vụ: ${error.message}`, 'warning'));
+        return;
+      }
 
       const curRank = this.getCurrentSectRank();
       const sect = SECTS.find(s => s.id === p.sectId);
@@ -9696,7 +10848,14 @@
       const wolfMon = MONSTERS['wolf_novice'];
       if (wolfMon && this.combatEngine) {
         this.addLog(`🌲 Tiến vào sơn cước tuần tra! Phát hiện bầy U Minh Yêu Lang! Chuẩn bị nghênh chiến!`, 'battle');
-        this.combatEngine.startCombat(this.player, wolfMon);
+        if (this.serverRevision !== null && this.serverRevision !== undefined) {
+          this.sendAuthoritativeCommand('start_sect_patrol').then(result => {
+            const monster = MONSTERS[result.state?.combat?.monsterId];
+            if (monster) this.combatEngine.startCombat(this.player, monster, null, true, result.state.combat);
+          }).catch(error => this.addLog(`Không thể bắt đầu tuần tra: ${error.message}`, 'warning'));
+        } else {
+          this.combatEngine.startCombat(this.player, wolfMon);
+        }
       }
     }
 
@@ -9736,12 +10895,28 @@
     }
 
     buySectManual(manualId) {
+      if (this.isBrowserAuthLocked()) {
+        window.neonAuth?.open?.();
+        return;
+      }
       const p = this.player;
       if (!p || !p.sectId) return;
       const sect = SECTS.find(s => s.id === p.sectId);
       if (!sect) return;
       const man = sect.manuals.find(m => m.id === manualId);
       if (!man) return;
+
+      if (window.neonAuth?.getUser()) {
+        this.sendAuthoritativeCommand('buy_sect_manual', { manualId }).then(() => {
+          sound.playBreakthrough();
+          this.addLog(`📖 Máy chủ xác nhận lĩnh ngộ 【${man.name}】.`, 'golden');
+          this.recalculatePlayerStats();
+          this.updateUI();
+          this.renderSectUI();
+          this.renderSkillsUI();
+        }).catch(error => this.addLog(`Máy chủ từ chối lĩnh ngộ bí tịch: ${error.message}`, 'warning'));
+        return;
+      }
 
       p.sectManualsBought = p.sectManualsBought || [];
       if (p.sectManualsBought.includes(manualId)) {
@@ -9786,20 +10961,21 @@
         p.bonusLifespan = (p.bonusLifespan || 0) + man.lifespanGain;
         effects.push(`+${man.lifespanGain} Năm Thọ Nguyên`);
       }
-      if (man.skill) {
+      const sectSkillObj = man.activeSkill || man.skill;
+      if (sectSkillObj) {
         if (!p.skills) p.skills = [p.activeSkill];
         if (!p.knownSkills) p.knownSkills = [];
-        if (!p.knownSkills.some(skill => skill && skill.id === man.skill.id)) {
-          p.knownSkills.push(JSON.parse(JSON.stringify(man.skill)));
+        if (!p.knownSkills.some(skill => skill && skill.id === sectSkillObj.id)) {
+          p.knownSkills.push(JSON.parse(JSON.stringify(sectSkillObj)));
         }
         if (p.skills.length < 2) {
-          p.skills.push(JSON.parse(JSON.stringify(man.skill)));
+          p.skills.push(JSON.parse(JSON.stringify(sectSkillObj)));
         } else {
-          p.skills[1] = JSON.parse(JSON.stringify(man.skill));
+          p.skills[1] = JSON.parse(JSON.stringify(sectSkillObj));
         }
         if (!p.skillLevels) p.skillLevels = {};
-        p.skillLevels[man.skill.id] = p.skillLevels[man.skill.id] || 1;
-        effects.push(`Tuyệt kỹ: 【${man.skill.name}】`);
+        p.skillLevels[sectSkillObj.id] = p.skillLevels[sectSkillObj.id] || 1;
+        effects.push(`Tuyệt kỹ: 【${sectSkillObj.name}】`);
       }
 
       this.recalculatePlayerStats();
@@ -9810,16 +10986,45 @@
       this.saveToLocalStorage();
     }
 
-    useInventoryItem(itemId) {
+    useInventoryItem(itemId, serverConfirmed = false) {
       const p = this.player;
       if (!p) return;
       const count = p.inventory[itemId] || 0;
-      if (count <= 0) return;
-
       const item = ITEMS[itemId];
       if (!item) return;
 
-      if (!this.canUseStatItem(itemId)) return;
+      const combatOnlyTalismans = new Set([
+        'talisman_dan_loi', 'talisman_liet_hoa', 'talisman_bang_phong',
+        'talisman_an_than', 'talisman_thien_nhan'
+      ]);
+      if (combatOnlyTalismans.has(itemId)) {
+        this.addLog(`⚡ 【${item.name}】 chỉ kích hoạt trong chiến đấu.`, 'warning');
+        return;
+      }
+      if (!serverConfirmed && !this.canUseStatItem(itemId)) return;
+
+      if (window.neonAuth?.getUser() && !serverConfirmed) {
+        this.sendAuthoritativeCommand('use_item', { itemId }).then(result => {
+          const use = result.state?.character?.lastItemUse;
+          if (use?.itemId !== itemId) throw new Error('Máy chủ không xác nhận hiệu ứng vật phẩm.');
+          sound.playLoot();
+          const reward = use.reward || {};
+          const rewardItems = Object.entries(reward.items || {}).map(([id, qty]) => `${ITEMS[id]?.name || id} x${qty}`);
+          const rewardText = [
+            reward.spiritStones ? `+${reward.spiritStones} Linh Thạch` : '',
+            ...rewardItems,
+            use.expGain ? `+${use.expGain} Tu Vi` : ''
+          ].filter(Boolean).join(', ');
+          this.addLog(`Máy chủ xác nhận sử dụng 【${item.name}】${rewardText ? `, nhận ${rewardText}` : ''}.`, 'loot');
+          this.recalculatePlayerStats();
+          this.renderInventoryUI();
+          this.updateUI();
+        }).catch(error => {
+          this.addLog(`⚠️ Máy chủ từ chối dùng vật phẩm: ${error.message}`, 'warning');
+        });
+        return;
+      }
+      if (count <= 0) return;
 
       if (item.type === 'pill') {
         if (item.isBreakthrough) {
@@ -9972,7 +11177,7 @@
           this.recalculatePlayerStats();
           this.renderer.addFloatingText(`KIẾM KHÍ THÔNG MINH!`, 320, 160, '#fbbf24', true);
           this.addLog(`Nuốt vào Thiên Kiếm Thảo! Vô biên kiếm khí tẩm nhuần linh căn: Vĩnh viễn +15 Công Kích, +1% Bạo Kích!`, 'golden');
-        } else if (itemId === 'herb_ngo_dao_diep') {
+        } else if (itemId === 'herb_ngo_dao') {
           const expGain = this.addCultivationExp(350);
           p.teaBuffUntil = Date.now() + 30000;
           this.renderer.addFloatingText(`NGỘ ĐẠO 30s! +${expGain} Tu Vi`, 320, 160, '#facc15', true);
@@ -10049,6 +11254,7 @@
           const stones = 1500 + Math.floor(Math.random() * 2501);
           p.spiritStones = (p.spiritStones || 0) + stones;
           const drops = ['herb_cuuchuyen', 'herb_thienkiem', 'ore_thai_at', 'ore_hondon', 'core_yeu_dan_4', 'tea_ngo_dao', 'pill_tay_tuy', 'talisman_dan_loi'];
+          if ((p.realmIndex || 0) >= 38) drops.push('pill_tienlinh', 'pill_kimtien');
           const dropId = drops[Math.floor(Math.random() * drops.length)];
           const qty = 1 + Math.floor(Math.random() * 2);
           p.inventory[dropId] = (p.inventory[dropId] || 0) + qty;
@@ -10084,12 +11290,14 @@
         this.addLog(`Đã trang bị pháp bảo: 【${item.name}】!`, 'system');
       }
 
-      this.recordStatItemUse(itemId);
+      if (!serverConfirmed) this.recordStatItemUse(itemId);
       this.updateUI();
       this.saveToLocalStorage();
     }
 
     handleDeathByAge() {
+      if (this.deathAlertShown) return;
+      this.deathAlertShown = true;
       sound.playHurt();
       this.showAlert(
         '💀 ĐẠI HẠN TỌA HÓA',
@@ -10099,6 +11307,54 @@
     }
 
     resetCharacter() {
+      if (this.isBrowserAuthLocked()) {
+        window.neonAuth?.open?.();
+        return;
+      }
+      if (window.neonAuth?.getUser()) {
+        this.sendAuthoritativeCommand('reset_character').then(result => {
+          const character = result.state?.character;
+          if (!character) throw new Error('Máy chủ không tạo nhân vật luân hồi.');
+          this.pauseLoops();
+          if (this.alchemyInterval) {
+            clearInterval(this.alchemyInterval);
+            this.alchemyInterval = null;
+          }
+          if (this.forgeInterval) {
+            clearInterval(this.forgeInterval);
+            this.forgeInterval = null;
+          }
+          this.alchemySession = null;
+          this.forgeSession = null;
+          this.worldEncounter = null;
+          this.worldSelectedCell = null;
+          this.deathAlertShown = false;
+          if (this.combatEngine && this.combatEngine.inCombat) {
+            this.combatEngine.inCombat = false;
+            this.combatEngine.authoritativeCombat = false;
+            if (this.combatEngine.combatInterval) clearInterval(this.combatEngine.combatInterval);
+            document.body?.classList.remove('combat-active-mode', 'combat-result-ready');
+            document.getElementById('combat-result-overlay')?.classList.add('hidden');
+            document.getElementById('combat-active-header')?.classList.add('hidden');
+          }
+          this.initNewCharacter(
+            character.name,
+            SPIRITUAL_ROOTS[character.root],
+            PHYSIQUES[character.physique],
+            character.comprehension,
+            character.path,
+            character.cheatName,
+            character.core,
+            character.perk
+          );
+          this.applyAuthoritativeState(result.state, true);
+          this.recalculatePlayerStats();
+          this.startLoops();
+          this.updateUI();
+          this.addLog('🔄 Máy chủ đã xác nhận luân hồi và tạo lại căn cơ.', 'system');
+        }).catch(error => this.addLog(`Máy chủ từ chối luân hồi: ${error.message}`, 'warning'));
+        return;
+      }
       localStorage.removeItem('tutien_savegame');
       localStorage.removeItem('tutien_savegame_backup');
       location.reload();
@@ -10106,6 +11362,9 @@
 
     saveToLocalStorage() {
       if (!this.player) return;
+      // Authenticated gameplay is persisted only by accepted server commands.
+      // Never retain a competing browser snapshot that could be mistaken for truth.
+      if (typeof window !== 'undefined' && window.neonAuth?.getUser()) return;
       try {
         // Normalize legacy/corrupt currency before serializing. Otherwise an
         // undefined, string or NaN balance can break later arithmetic after reload.
@@ -10121,10 +11380,6 @@
         localStorage.setItem('tutien_savegame_backup', previousPrimary || jsonStr);
         localStorage.setItem('tutien_savegame', jsonStr);
 
-        // Tự động đồng bộ lên API máy chủ (nếu người chơi đã đăng nhập)
-        if (typeof window !== 'undefined' && window.neonAuth && window.neonAuth.getUser()) {
-          this.syncSaveToApi(envelope);
-        }
       } catch (e) {
         const isQuotaError = e && (e.name === 'QuotaExceededError' || e.code === 22);
         const message = isQuotaError
@@ -10171,47 +11426,224 @@
     }
 
     async syncSaveToApi(envelope) {
-      if (this.isSyncingSave) return;
-      this.isSyncingSave = true;
-      try {
-        await fetch('/api/save', {
+      // A browser snapshot is not an authoritative command and is never uploaded.
+      // Keep this method temporarily for old call sites while gameplay commands migrate.
+      return false;
+    }
+
+    async sendAuthoritativeCommand(type, payload = {}) {
+      const runCommand = async () => {
+        const commandId = (typeof crypto !== 'undefined' && crypto.randomUUID)
+          ? crypto.randomUUID()
+          : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, character => {
+            const random = Math.random() * 16 | 0;
+            return (character === 'x' ? random : (random & 0x3 | 0x8)).toString(16);
+          });
+        const send = async () => fetch('/api/game', {
           method: 'POST',
           credentials: 'include',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ saveData: envelope })
+          body: JSON.stringify({
+            commandId,
+            expectedRevision: this.serverRevision,
+            type,
+            payload
+          })
         });
-      } catch (err) {
-        // Im lặng nếu server offline hoặc endpoint không tồn tại
-      } finally {
-        this.isSyncingSave = false;
+        let response = await send();
+        if (response.status === 409) {
+          const latest = await fetch('/api/game', { credentials: 'include' });
+          if (latest.ok) {
+            const snapshot = await latest.json();
+            this.serverRevision = snapshot.revision;
+            this.applyAuthoritativeState(snapshot.state, true);
+            response = await send();
+          }
+        }
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(result.error || `Lệnh máy chủ thất bại (${response.status}).`);
+        this.serverRevision = result.revision;
+        this.applyAuthoritativeState(result.state, [
+          'create_character', 'heartbeat', 'breakthrough', 'buy_item', 'sell_item', 'use_item',
+          'claim_sign_in', 'gacha_spin', 'claim_region_discovery',
+          'explore_region', 'resolve_world_event', 'gather_resources', 'travel_region', 'refresh_market',
+          'join_sect', 'claim_sect_salary', 'complete_sect_quest', 'start_sect_patrol', 'start_combat', 'combat_action',
+          'craft_recipe', 'refine_equipment', 'buy_sect_manual', 'upgrade_skill', 'equip_skill',
+          'start_dungeon', 'retreat_dungeon', 'enter_dungeon_node', 'create_world_faction',
+          'upgrade_world_faction', 'build_world_residence', 'form_world_alliance',
+          'meet_world_traveler', 'socialize_world_traveler', 'recruit_world_traveler',
+          'upgrade_skill_mastery', 'move_world_cell', 'reset_character', 'unequip_item'
+        ].includes(type));
+        return result;
+      };
+      const result = this.serverCommandQueue.then(runCommand);
+      this.serverCommandQueue = result.catch(() => {});
+      return result;
+    }
+
+    applyAuthoritativeState(state, includeEconomy = false) {
+      this.serverState = state || null;
+      const character = state?.character;
+      if (!character || !this.player) return;
+      if (character.dead && !this.deathAlertShown) this.handleDeathByAge();
+      if (Object.prototype.hasOwnProperty.call(state, 'dungeon')) this.player.dungeonState = state.dungeon;
+      if (Number.isFinite(character.skillMastery)) this.player.skillMastery = character.skillMastery;
+      this.player.realmIndex = character.realmIndex;
+      this.player.exp = character.exp;
+      for (const key of [
+        'comprehension', 'curHp', 'curMp', 'maxHp', 'maxMp', 'bonusHp', 'bonusMp',
+        'bonusAtk', 'bonusDef', 'bonusSpd', 'bonusCrit', 'bonusLifeSteal', 'bonusLifespan', 'daoTamBuff',
+        'natalTreasureLevel', 'lawThreads', 'reincarnationCount', 'tribulationSurvived', 'lastTribulationAge'
+      ]) {
+        if (Number.isFinite(character[key])) this.player[key] = character[key];
       }
+      if (typeof character.natalTreasureName === 'string' && character.natalTreasureName.trim()) {
+        this.player.natalTreasureName = character.natalTreasureName.trim();
+      }
+      this.player.lawType = (character.lawType && REALM_LAW_OPTIONS[character.lawType]) ? character.lawType : null;
+      if (character.lastTribulation && character.lastTribulation.age !== this._lastTribulationLoggedAge) {
+        this._lastTribulationLoggedAge = character.lastTribulation.age;
+        this.addLog(`⚡ ĐỊNH KỲ THIÊN KIẾP (Tuổi ${character.lastTribulation.age})! Vượt qua tiểu kiếp bình an: +${character.lastTribulation.expGain || 0} Tu Vi!`, 'golden');
+      }
+      if (Number.isFinite(character.age)) this.player.age = character.age;
+      if (Number.isFinite(character.month)) this.player.month = character.month;
+      if (Number.isFinite(character.timeCounter)) this.timeCounter = character.timeCounter;
+      if (Number.isFinite(character.cheatPoints)) this.player.cheatPoints = character.cheatPoints;
+      if (Number.isFinite(character.lastSignInYear)) this.player.lastSignInYear = character.lastSignInYear;
+      if (character.signedRegions) this.player.signedRegions = { ...character.signedRegions };
+      for (const key of ['alchemyMasteryExp', 'forgeMasteryExp']) {
+        if (Number.isFinite(character[key])) this.player[key] = character[key];
+      }
+      if (Object.prototype.hasOwnProperty.call(character, 'sectId')) this.player.sectId = character.sectId;
+      for (const key of ['worldFaction', 'worldResidence']) {
+        if (Object.prototype.hasOwnProperty.call(character, key)) this.player[key] = character[key];
+      }
+      if (character.worldAlliances) this.player.worldAlliances = [...character.worldAlliances];
+      if (character.worldRelations) this.player.worldRelations = { ...character.worldRelations };
+      if (character.worldMetTravelers) this.player.worldMetTravelers = [...character.worldMetTravelers];
+      if (Object.prototype.hasOwnProperty.call(character, 'worldEncounterRewardClaimed')) this.player.worldEncounterRewardClaimed = character.worldEncounterRewardClaimed;
+      if (Object.prototype.hasOwnProperty.call(character, 'activeTravelerId')) {
+        this.worldEncounter = WORLD_TRAVELERS.find(traveler => traveler.id === character.activeTravelerId) || null;
+      }
+      for (const key of ['sectContrib', 'sectContribTotal', 'sectSalaryClaimedYear', 'sectPatrolKills']) {
+        if (Number.isFinite(character[key])) this.player[key] = character[key];
+      }
+      if (character.sectQuestKills) this.player.sectQuestKills = { ...character.sectQuestKills };
+      if (character.sectManualsBought) this.player.sectManualsBought = [...character.sectManualsBought];
+      if (character.skillLevels) this.player.skillLevels = { ...character.skillLevels };
+      if (Number.isFinite(character.teaBuffUntil)) this.player.teaBuffUntil = character.teaBuffUntil;
+      if (Object.prototype.hasOwnProperty.call(character, 'companionId')) {
+        this.player.companion = (character.companionId && COMPANIONS[character.companionId]) ? COMPANIONS[character.companionId] : null;
+      }
+      if (Array.isArray(character.knownSkillIds)) {
+        const skillCatalog = [...(this.player.knownSkills || [])];
+        if (character.sectSkill) {
+          const matchedSectManual = SECTS.flatMap(s => s.manuals || []).find(m => (m.activeSkill || m.skill)?.id === character.sectSkill.id);
+          const hydratedSectSkill = { ...(matchedSectManual?.activeSkill || matchedSectManual?.skill || {}), ...character.sectSkill };
+          if (!skillCatalog.some(skill => skill?.id === hydratedSectSkill.id)) skillCatalog.push(hydratedSectSkill);
+        }
+        this.player.knownSkills = character.knownSkillIds.map(id => skillCatalog.find(skill => skill?.id === id)).filter(Boolean);
+      }
+      if (Array.isArray(character.equippedSkillIds)) {
+        this.player.skills = character.equippedSkillIds.map(id => this.player.knownSkills?.find(skill => skill?.id === id) || null);
+        this.player.activeSkill = this.player.skills[0] || null;
+      }
+      for (const [field, slot] of [
+        ['equippedWeapon', 'equippedWeapon'],
+        ['equippedArmor', 'equippedArmor'],
+        ['equippedArtifact', 'equippedArtifact']
+      ]) {
+        const itemId = character[field];
+        if (itemId && ITEMS[itemId]) {
+          this.player[slot] = JSON.parse(JSON.stringify(ITEMS[itemId]));
+          this.player[slot].refineLevel = Number(character.refineLevels?.[itemId] || 0);
+        } else if (itemId === null) {
+          this.player[slot] = null;
+        }
+      }
+      if (character.worldLocation) {
+        this.player.worldLocation = character.worldLocation;
+        this.player.worldGridPosition = character.worldGridPosition || this.player.worldGridPosition;
+        this.currentRegion = this.getWorldRegion(character.worldLocation);
+        const regionSelector = document.getElementById('select-region');
+        if (regionSelector) regionSelector.value = String(Math.max(0, WORLD_REGIONS.findIndex(region => region.id === character.worldLocation)));
+      }
+      this.player.curMp = character.curMp;
+      if (includeEconomy) {
+        this.player.spiritStones = character.spiritStones;
+        this.player.inventory = { ...character.inventory };
+        this.player.statItemUses = { ...(character.statItemUses || {}) };
+        this.player.equippedItems = { ...(character.equippedItems || {}) };
+        if (character.marketStock) {
+          this.marketItems = Object.entries(character.marketStock)
+            .filter(([id]) => ITEMS[id])
+            .map(([id, stock]) => ({ ...JSON.parse(JSON.stringify(ITEMS[id])), stock }));
+        }
+      }
+    }
+
+    async createAuthoritativeCharacter(name, cheatName, path, core, perk) {
+      return this.sendAuthoritativeCommand('create_character', {
+        name,
+        cheatName,
+        path,
+        core,
+        perk
+      });
     }
 
     async syncLoadFromApi() {
       try {
-        const resp = await fetch('/api/load', { credentials: 'include' });
-        if (!resp.ok) return false;
+        const resp = await fetch('/api/game', { credentials: 'include' });
+        if (resp.status === 404) return false;
+        if (!resp.ok) {
+          const result = await resp.json().catch(() => ({}));
+          throw new Error(result.error || `Tải save thất bại (${resp.status}).`);
+        }
         const res = await resp.json();
-        if (res?.success && res.saveData) {
-          const envelope = typeof res.saveData === 'string' ? JSON.parse(res.saveData) : res.saveData;
-          if (envelope && envelope.player) {
-            this.player = envelope.player;
-            if (envelope.marketItems && envelope.marketItems.length > 0) {
-              this.marketItems = envelope.marketItems;
+        if (!res?.state?.character) return false;
+        const character = res.state.character;
+        this.serverRevision = res.revision;
+        this.serverState = res.state;
+        if (!this.player) {
+          this.initNewCharacter(
+            character.name,
+            SPIRITUAL_ROOTS[character.root],
+            PHYSIQUES[character.physique],
+            character.comprehension,
+            character.path,
+            character.cheatName,
+            character.core,
+            character.perk
+          );
+        }
+        this.applyAuthoritativeState(res.state, true);
+        this.recalculatePlayerStats();
+        this.updateUI();
+        if (res.state.combat && this.combatEngine) {
+          const baseMon = MONSTERS[res.state.combat.monsterId];
+          if (baseMon) {
+            const monster = JSON.parse(JSON.stringify(baseMon));
+            let onCombatEnd = null;
+            const dNodeId = res.state.combat.dungeonNodeId;
+            if (dNodeId && res.state.dungeon?.nodes) {
+              const dNode = res.state.dungeon.nodes.find(n => n.id === dNodeId);
+              if (dNode?.type === 'elite') monster.name = `[Tinh Anh] ${monster.name}`;
+              if (dNode?.type === 'boss') monster.name = `👑 [THỦ LĨNH] ${monster.name}`;
+              onCombatEnd = () => {
+                this.renderDungeonMapUI();
+                this.updateUI();
+              };
             }
-            this.ensureWorldState();
-            this.currentRegion = this.getWorldRegion(this.player.worldLocation);
-            this.recalculatePlayerStats();
-            this.startLoops();
-            this.addLog(`Đã đồng bộ bản lưu từ máy chủ của đạo hữu 【${this.player.name}】 thành công!`, 'system');
-            localStorage.setItem('tutien_savegame', JSON.stringify(envelope));
-            return true;
+            this.combatEngine.startCombat(this.player, monster, onCombatEnd, true, res.state.combat);
           }
         }
+        this.addLog(`Đã tải trạng thái máy chủ của đạo hữu 【${character.name}】.`, 'system');
+        return true;
       } catch (err) {
         console.warn('Không thể đồng bộ bản lưu từ server:', err);
+        return null;
       }
-      return false;
     }
 
     getPillIdByName(name) {
@@ -10231,6 +11663,7 @@
       const nameEl = document.getElementById('player-name');
       const pathEl = document.getElementById('player-path');
       const realmEl = document.getElementById('player-realm');
+      const planeBadgeEl = document.getElementById('player-plane-badge');
       const ageEl = document.getElementById('player-age');
 
       const hpTextEl = document.getElementById('player-hp-text');
@@ -10250,28 +11683,39 @@
       const stonesEl = document.getElementById('player-stones');
       const btnBreakthrough = document.getElementById('btn-breakthrough');
 
+      const planeIcon = base.plane === 'tien_gioi' ? '👑' : (base.plane === 'linh_gioi' ? '✨' : '🌍');
+      const planeClass = base.plane === 'tien_gioi' ? 'plane-tien' : (base.plane === 'linh_gioi' ? 'plane-linh' : 'plane-nhan');
+      const ageSummary = base.immortal
+        ? `${p.age} tuổi · Vô hạn (Độ Kiếp x${p.tribulationSurvived || 0})`
+        : `${p.age} / ${p.maxLifespan} tuổi (Tháng ${p.month})`;
+      const fmt = val => this.formatCultivationNumber(val);
+
       if (nameEl) nameEl.textContent = p.name;
       if (pathEl) pathEl.textContent = p.cultivationPath ? p.cultivationPath.name : 'Tán Tu';
       if (realmEl) realmEl.textContent = base.name;
-      if (ageEl) ageEl.textContent = `${p.age} / ${p.maxLifespan} tuổi (Tháng ${p.month})`;
+      if (planeBadgeEl) {
+        planeBadgeEl.textContent = `${planeIcon} ${base.planeName || 'Nhân Giới'}`;
+        planeBadgeEl.className = `plane-badge ${planeClass}`;
+      }
+      if (ageEl) ageEl.textContent = ageSummary;
 
-      if (hpTextEl) hpTextEl.textContent = `${p.curHp} / ${p.maxHp}`;
+      if (hpTextEl) hpTextEl.textContent = `${fmt(p.curHp)} / ${fmt(p.maxHp)}`;
       if (hpBarEl) hpBarEl.style.width = `${Math.max(0, Math.min(100, (p.curHp / p.maxHp) * 100))}%`;
 
-      if (mpTextEl) mpTextEl.textContent = `${p.curMp} / ${p.maxMp}`;
+      if (mpTextEl) mpTextEl.textContent = `${fmt(p.curMp)} / ${fmt(p.maxMp)}`;
       if (mpBarEl) mpBarEl.style.width = `${Math.max(0, Math.min(100, (p.curMp / p.maxMp) * 100))}%`;
 
-      if (expTextEl) expTextEl.textContent = `${p.exp} / ${base.maxExp} (${Math.floor((p.exp / base.maxExp) * 100)}%)`;
+      if (expTextEl) expTextEl.textContent = `${fmt(p.exp)} / ${fmt(base.maxExp)} (${Math.floor((p.exp / base.maxExp) * 100)}%)`;
       if (expBarEl) expBarEl.style.width = `${Math.max(0, Math.min(100, (p.exp / base.maxExp) * 100))}%`;
 
-      if (atkEl) atkEl.textContent = p.totalAtk;
-      if (defEl) defEl.textContent = p.totalDef;
-      if (spdEl) spdEl.textContent = p.totalSpd;
+      if (atkEl) atkEl.textContent = fmt(p.totalAtk);
+      if (defEl) defEl.textContent = fmt(p.totalDef);
+      if (spdEl) spdEl.textContent = fmt(p.totalSpd);
       if (critEl) critEl.textContent = `${Math.floor(p.totalCrit * 100)}%`;
       if (rootEl) rootEl.textContent = p.spiritualRoot ? p.spiritualRoot.name : 'Chưa rõ';
       if (phyEl) phyEl.textContent = p.physique ? p.physique.name : 'Phàm Thể';
       if (compEl) compEl.textContent = `${p.comprehension}% (x${(p.comprehension / 100).toFixed(2)})`;
-      if (stonesEl) stonesEl.textContent = p.spiritStones || 0;
+      if (stonesEl) stonesEl.textContent = fmt(p.spiritStones || 0);
 
       // ================= CẬP NHẬT CHỈ SỐ GOM VÀO TAB NHÂN VẬT =================
       const charHpText = document.getElementById('char-hp-text');
@@ -10302,25 +11746,25 @@
       const dongphuQiDensity = document.getElementById('dongphu-qi-density');
       const charCultRate = document.getElementById('char-cult-rate');
 
-      if (charHpText) charHpText.textContent = `${p.curHp} / ${p.maxHp}`;
+      if (charHpText) charHpText.textContent = `${fmt(p.curHp)} / ${fmt(p.maxHp)}`;
       if (charHpBar) charHpBar.style.width = `${Math.max(0, Math.min(100, (p.curHp / p.maxHp) * 100))}%`;
 
-      if (charMpText) charMpText.textContent = `${p.curMp} / ${p.maxMp}`;
+      if (charMpText) charMpText.textContent = `${fmt(p.curMp)} / ${fmt(p.maxMp)}`;
       if (charMpBar) charMpBar.style.width = `${Math.max(0, Math.min(100, (p.curMp / p.maxMp) * 100))}%`;
 
-      if (charExpText) charExpText.textContent = `${p.exp} / ${base.maxExp} (${Math.floor((p.exp / base.maxExp) * 100)}%)`;
+      if (charExpText) charExpText.textContent = `${fmt(p.exp)} / ${fmt(base.maxExp)} (${Math.floor((p.exp / base.maxExp) * 100)}%)`;
       if (charExpBar) charExpBar.style.width = `${Math.max(0, Math.min(100, (p.exp / base.maxExp) * 100))}%`;
 
-      if (charAtk) charAtk.textContent = p.totalAtk;
-      if (charDef) charDef.textContent = p.totalDef;
-      if (charSpd) charSpd.textContent = p.totalSpd;
+      if (charAtk) charAtk.textContent = fmt(p.totalAtk);
+      if (charDef) charDef.textContent = fmt(p.totalDef);
+      if (charSpd) charSpd.textContent = fmt(p.totalSpd);
       if (charCrit) charCrit.textContent = `${Math.floor(p.totalCrit * 100)}%`;
 
       if (charRoot) charRoot.textContent = p.spiritualRoot ? p.spiritualRoot.name : 'Chưa rõ';
       if (charPhy) charPhy.textContent = p.physique ? p.physique.name : 'Phàm Thể';
       if (charComp) charComp.textContent = `${p.comprehension}% (x${(p.comprehension / 100).toFixed(2)})`;
-      if (charAge) charAge.textContent = `${p.age} / ${p.maxLifespan} tuổi (Tháng ${p.month})`;
-      if (charStones) charStones.textContent = p.spiritStones || 0;
+      if (charAge) charAge.textContent = ageSummary;
+      if (charStones) charStones.textContent = fmt(p.spiritStones || 0);
 
       if (charGearWpn) charGearWpn.innerHTML = p.equippedWeapon ? `<span class="item-icon-tag">${p.equippedWeapon.icon || '🗡️'}</span>${p.equippedWeapon.name}${p.equippedWeapon.refineLevel ? ' +' + p.equippedWeapon.refineLevel : ''} (+${Math.floor(p.equippedWeapon.atk * (1 + (p.equippedWeapon.refineLevel || 0) * 0.15))} Công)` : 'Chưa có';
       if (charGearArm) charGearArm.innerHTML = p.equippedArmor ? `<span class="item-icon-tag">${p.equippedArmor.icon || '🛡️'}</span>${p.equippedArmor.name}${p.equippedArmor.refineLevel ? ' +' + p.equippedArmor.refineLevel : ''} (+${Math.floor(p.equippedArmor.def * (1 + (p.equippedArmor.refineLevel || 0) * 0.15))} Thủ)` : 'Chưa có';
@@ -10349,10 +11793,10 @@
       if (mobName) mobName.textContent = p.name;
       if (mobRealm) mobRealm.textContent = base.name;
       if (mobHpBar) mobHpBar.style.width = `${Math.max(0, Math.min(100, (p.curHp / p.maxHp) * 100))}%`;
-      if (mobHpText) mobHpText.textContent = `${p.curHp}/${p.maxHp}`;
+      if (mobHpText) mobHpText.textContent = `${fmt(p.curHp)}/${fmt(p.maxHp)}`;
       if (mobMpBar) mobMpBar.style.width = `${Math.max(0, Math.min(100, (p.curMp / p.maxMp) * 100))}%`;
-      if (mobMpText) mobMpText.textContent = `${p.curMp}/${p.maxMp}`;
-      if (mobStones) mobStones.textContent = p.spiritStones || 0;
+      if (mobMpText) mobMpText.textContent = `${fmt(p.curMp)}/${fmt(p.maxMp)}`;
+      if (mobStones) mobStones.textContent = fmt(p.spiritStones || 0);
 
       const isReadyToBreak = p.exp >= base.maxExp;
       const isBreakthroughInProgress = this.breakthroughInProgress;
@@ -10403,18 +11847,24 @@
       let expGainRate = baseExpPerSec * (p.comprehension / 100);
       if (p.spiritualRoot && p.spiritualRoot.speedMod) expGainRate *= p.spiritualRoot.speedMod;
       if (p.physique && p.physique.expBonus) expGainRate *= (1 + p.physique.expBonus);
+      if (p.realmIndex >= 22 && p.realmIndex <= 25) {
+        const loc = p.worldLocation || 'region_1';
+        expGainRate *= (loc === 'region_4' || loc === 'region_5') ? 1.15 : 0.90;
+      }
+      expGainRate *= 1 + (Math.max(0, Number(p.lawThreads) || 0) * 0.015) + (Math.max(0, Number(p.reincarnationCount) || 0) * 0.25);
       if (p.cheatCore && p.cheatCore.id === 'proficiency') expGainRate *= 1.25;
       if (p.teaBuffUntil && Date.now() < p.teaBuffUntil) expGainRate *= 2;
       const actualExpSec = Math.max(1, Math.floor(expGainRate));
 
       if (meridianSpeedText) {
         const teaActive = p.teaBuffUntil && Date.now() < p.teaBuffUntil;
-        meridianSpeedText.textContent = `Tốc độ: +${actualExpSec} Tu Vi/giây` + (teaActive ? ' 🔥 (x2 Trà Tiên)' : '');
+        meridianSpeedText.textContent = `Tốc độ: +${fmt(actualExpSec)} Tu Vi/giây` + (teaActive ? ' 🔥 (x2 Trà Tiên)' : '');
       }
-      if (dongphuArrayLevel) dongphuArrayLevel.textContent = `Tụ Linh Trận Bậc ${Math.min(9, Math.floor(p.realmIndex / 3) + 1)}`;
+      if (dongphuArrayLevel) dongphuArrayLevel.textContent = `Tụ Linh Trận Bậc ${Math.min(14, Math.floor(p.realmIndex / 4) + 1)}`;
       if (dongphuQiDensity) dongphuQiDensity.textContent = `Nồng Đậm ${100 + p.realmIndex * 15}%`;
       if (charCultRate) charCultRate.textContent = `${(p.comprehension / 100).toFixed(2)}x`;
 
+      this.renderRealmPowersUI();
       this.renderInventoryUI();
       this.renderCompendiumUI();
       this.renderSectUI();
@@ -10424,12 +11874,342 @@
       this.renderSkillsUI();
     }
 
+    formatCultivationNumber(value) {
+      const n = Math.floor(Number(value) || 0);
+      if (n < 100000) return String(n);
+      if (n < 1000000) return `${(n / 1000).toFixed(1).replace(/\.0$/, '')}K`;
+      if (n < 1000000000) return `${(n / 1000000).toFixed(2).replace(/\.?0+$/, '')} Tr`;
+      if (n < 1000000000000) return `${(n / 1000000000).toFixed(2).replace(/\.?0+$/, '')} Tỷ`;
+      return `${(n / 1000000000000).toFixed(2).replace(/\.?0+$/, '')} NTỷ`;
+    }
+
+    nurtureNatalTreasure() {
+      const p = this.player;
+      if (!p) return;
+      if (window.neonAuth?.getUser()) {
+        this.sendAuthoritativeCommand('nurture_natal_treasure').then(result => {
+          const info = result.state?.character?.lastNatalNurture;
+          sound.playBreakthrough();
+          this.addLog(`🔥 Máy chủ xác nhận Uẩn Dưỡng Bản Mệnh Pháp Bảo đạt Cấp ${info?.level || p.natalTreasureLevel}/10! (-${info?.stoneCost || 0} Linh Thạch)`, 'golden');
+          this.updateUI();
+        }).catch(error => this.addLog(`⚠️ Không thể uẩn dưỡng Bản Mệnh Pháp Bảo: ${error.message}`, 'warning'));
+        return;
+      }
+      if ((p.realmIndex || 0) < 14) {
+        this.addLog('Cần đạt Kết Đan Kỳ trở lên để uẩn dưỡng Bản Mệnh Pháp Bảo!', 'warning');
+        return;
+      }
+      const level = Math.max(0, Math.floor(Number(p.natalTreasureLevel) || 0));
+      if (level >= 10) {
+        this.addLog('Bản Mệnh Pháp Bảo đã đạt viên mãn cấp 10!', 'system');
+        return;
+      }
+      const mpCost = Math.max(50, Math.floor(p.maxMp * 0.30));
+      const stoneCost = (level + 1) * 300;
+      if (p.curMp < mpCost || (p.spiritStones || 0) < stoneCost) {
+        this.addLog(`Cần ${mpCost} Linh Lực và ${stoneCost} Linh Thạch để uẩn dưỡng Bản Mệnh Pháp Bảo!`, 'warning');
+        return;
+      }
+      p.curMp -= mpCost;
+      p.spiritStones -= stoneCost;
+      p.natalTreasureLevel = level + 1;
+      this.recalculatePlayerStats();
+      sound.playBreakthrough();
+      this.addLog(`🔥 Uẩn Dưỡng Bản Mệnh Pháp Bảo lên Cấp ${p.natalTreasureLevel}/10! Toàn bộ HP/MP/Công/Thủ tăng mạnh!`, 'golden');
+      this.saveToLocalStorage();
+      this.updateUI();
+    }
+
+    comprehendLaw(lawType) {
+      const p = this.player;
+      if (!p) return;
+      const chosenLaw = lawType || this._selectedLawType || p.lawType || 'thoi_gian';
+      if (window.neonAuth?.getUser()) {
+        this.sendAuthoritativeCommand('comprehend_law', { lawType: chosenLaw }).then(result => {
+          const info = result.state?.character?.lastLawComprehend;
+          const lawInfo = REALM_LAW_OPTIONS[info?.lawType || chosenLaw];
+          sound.playBreakthrough();
+          this.addLog(`♾️ Ngưng tụ thành công ${lawInfo?.icon || '✨'} 【${lawInfo?.name || chosenLaw}】 — đạt ${info?.threads || p.lawThreads}/${info?.cap || 9} Pháp Tắc Chi Ty!`, 'golden');
+          this.updateUI();
+        }).catch(error => this.addLog(`⚠️ Không thể ngưng tụ Pháp Tắc: ${error.message}`, 'warning'));
+        return;
+      }
+      const cap = this.getRealmLawThreadCap(p.realmIndex || 0);
+      if (cap <= 0) {
+        this.addLog('Cần đạt Kim Tiên Sơ Kỳ trở lên để ngưng tụ Pháp Tắc Chi Ty!', 'warning');
+        return;
+      }
+      if (!REALM_LAW_OPTIONS[chosenLaw]) return;
+      if (p.lawType && p.lawType !== chosenLaw && (p.realmIndex || 0) < 54) {
+        this.addLog('Chỉ Đạo Tổ Tán Đạo Trọng Tu mới có thể đổi sang Đại Đạo Pháp Tắc khác!', 'warning');
+        return;
+      }
+      const threads = Math.max(0, Math.floor(Number(p.lawThreads) || 0));
+      if (threads >= cap) {
+        this.addLog(`Cảnh giới hiện tại tối đa ngưng tụ ${cap} Pháp Tắc Chi Ty!`, 'warning');
+        return;
+      }
+      const mpCost = Math.max(100, Math.floor(p.maxMp * 0.25));
+      const stoneCost = (threads + 1) * 1500;
+      if (p.curMp < mpCost || (p.spiritStones || 0) < stoneCost) {
+        this.addLog(`Cần ${mpCost} Linh Lực và ${this.formatCultivationNumber(stoneCost)} Linh Thạch để ngưng tụ Pháp Tắc!`, 'warning');
+        return;
+      }
+      p.curMp -= mpCost;
+      p.spiritStones -= stoneCost;
+      p.lawType = chosenLaw;
+      p.lawThreads = threads + 1;
+      this.recalculatePlayerStats();
+      sound.playBreakthrough();
+      const lawObj = REALM_LAW_OPTIONS[chosenLaw];
+      this.addLog(`♾️ Ngưng tụ ${lawObj.icon} 【${lawObj.name}】 đạt ${p.lawThreads}/${cap} sợi!`, 'golden');
+      this.saveToLocalStorage();
+      this.updateUI();
+    }
+
+    scatterDaoReincarnate() {
+      const p = this.player;
+      if (!p) return;
+      if ((p.realmIndex || 0) < REALMS.length - 1) {
+        this.addLog('Cần chứng đạo 【Đạo Tổ Chí Tôn】 mới có thể Tán Đạo Trọng Tu!', 'warning');
+        return;
+      }
+      this.showConfirm(
+        '👑 TÁN ĐẠO TRỌNG TU (ĐẠI ĐẠO LUÂN HỒI)',
+        'Đạo hữu muốn tán bỏ Đạo Tổ pháp tắc như Hàn Lập để chuyển tu lại từ đầu? Cảnh giới & tuổi sẽ về Luyện Khí Tầng 1 (giữ lại túi đồ, trang bị, Bản Mệnh Pháp Bảo) và nhận VĨNH VIỄN +25% toàn bộ thuộc tính & tốc độ tu luyện!',
+        () => {
+          if (window.neonAuth?.getUser()) {
+            this.sendAuthoritativeCommand('scatter_dao_reincarnate').then(result => {
+              const cycle = result.state?.character?.lastDaoReincarnation?.cycle || (p.reincarnationCount || 1);
+              sound.playBreakthrough();
+              this.addLog(`👑 TÁN ĐẠO TRỌNG TU THÀNH CÔNG! Tích lũy Đạo Quả Luân Hồi tầng ${cycle} (+${cycle * 25}% vĩnh viễn toàn thuộc tính)!`, 'golden');
+              this.recalculatePlayerStats();
+              this.updateUI();
+            }).catch(error => this.addLog(`⚠️ Tán Đạo Trọng Tu thất bại: ${error.message}`, 'warning'));
+            return;
+          }
+          p.reincarnationCount = (p.reincarnationCount || 0) + 1;
+          p.realmIndex = 0;
+          p.exp = 0;
+          p.age = 16;
+          p.month = 1;
+          p.lawType = null;
+          p.lawThreads = 0;
+          this.recalculatePlayerStats();
+          p.curHp = p.maxHp;
+          p.curMp = p.maxMp;
+          sound.playBreakthrough();
+          this.addLog(`👑 TÁN ĐẠO TRỌNG TU! Tích lũy Đạo Quả Luân Hồi lần ${p.reincarnationCount} (+${p.reincarnationCount * 25}% vĩnh viễn)!`, 'golden');
+          this.saveToLocalStorage();
+          this.updateUI();
+        }
+      );
+    }
+
+    renderRealmPowersUI() {
+      const p = this.player;
+      if (!p) return;
+      const base = REALMS[p.realmIndex] || REALMS[0];
+      const planePill = document.getElementById('realm-powers-plane-pill');
+      if (planePill) planePill.textContent = `${base.planeName || 'Nhân Giới'}${base.immortal ? ' · Trường Sinh' : ''}`;
+
+      const natalLvlEl = document.getElementById('natal-treasure-lvl');
+      const natalDescEl = document.getElementById('natal-treasure-desc');
+      const btnNatal = document.getElementById('btn-nurture-natal');
+      const natalLvl = Math.max(0, Math.floor(Number(p.natalTreasureLevel) || 0));
+      if (natalLvlEl) natalLvlEl.textContent = `Lv ${natalLvl}/10`;
+      if (natalDescEl) {
+        const bonusPct = natalLvl * 4;
+        natalDescEl.textContent = p.realmIndex < 14
+          ? 'Mở khóa tại Kết Đan Kỳ (Lv 14). Uẩn dưỡng tăng vĩnh viễn +4% HP, MP, Công, Thủ mỗi cấp.'
+          : `${p.natalTreasureName || 'Bản Mệnh Linh Bảo'}: Đang cộng +${bonusPct}% toàn bộ HP/MP/Công/Thủ.`;
+      }
+      if (btnNatal) {
+        if (p.realmIndex < 14) {
+          btnNatal.disabled = true;
+          btnNatal.textContent = '🔒 Cần Kết Đan Kỳ';
+        } else if (natalLvl >= 10) {
+          btnNatal.disabled = true;
+          btnNatal.textContent = '✅ Đã Viên Mãn (10/10)';
+        } else {
+          btnNatal.disabled = false;
+          btnNatal.textContent = `🔥 Uẩn Dưỡng (${(natalLvl + 1) * 300} 🪙)`;
+        }
+      }
+
+      const tribBadge = document.getElementById('tribulation-count-badge');
+      const unlocksEl = document.getElementById('realm-unlocks-summary');
+      if (tribBadge) tribBadge.textContent = `Thiên Kiếp: ${p.tribulationSurvived || 0}`;
+      if (unlocksEl) {
+        const activePerks = [];
+        if (p.spiritualRoot?.bypassMinorBottleneck) activePerks.push('🌟 Thiên Linh Căn: Miễn bình cảnh Trúc Cơ & Kết Đan');
+        if (p.realmIndex >= 10) activePerks.push('🕊️ Ngự Khí Phi Hành (-30% lộ phí)');
+        if (p.realmIndex >= 18) activePerks.push('💫 Nguyên Anh Xuất Khiếu (Miễn tử 1 lần & giữ Linh Thạch)');
+        if (p.realmIndex >= 22 && p.realmIndex <= 25) {
+          const inHigh = p.worldLocation === 'region_4' || p.worldLocation === 'region_5';
+          activePerks.push(inHigh ? '🌀 Hóa Thần Linh Mạch (+15% tốc độ tu vi)' : '⚠️ Áp Chế Nhân Giới (-10% tu vi ngoài Ma Vực/Vực Thẳm)');
+        }
+        if (p.realmIndex >= 26) activePerks.push('♾️ Bất Lão Trường Sinh (Thiên Kiếp mỗi 50 năm)');
+        if (p.realmIndex >= 30) activePerks.push('🔱 Thiên Địa Pháp Tướng (Mỗi 4 hiệp +25% bộc phát)');
+        if (p.realmIndex >= 42) activePerks.push('👑 Tiên Thể Thượng Giới (Tiên Linh Lực)');
+        unlocksEl.textContent = activePerks.length > 0
+          ? activePerks.join(' • ')
+          : 'Luyện Khí nhập môn. Đạt Trúc Cơ mở Ngự Khí Phi Hành, Kết Đan mở Bản Mệnh Pháp Bảo.';
+      }
+
+      const lawBadge = document.getElementById('law-threads-badge');
+      const lawDesc = document.getElementById('law-threads-desc');
+      const lawChips = document.getElementById('law-select-chips');
+      const btnLaw = document.getElementById('btn-condense-law');
+      const lawThreads = Math.max(0, Math.floor(Number(p.lawThreads) || 0));
+      const lawCap = this.getRealmLawThreadCap(p.realmIndex || 0);
+      const selectedLaw = p.lawType || this._selectedLawType || 'thoi_gian';
+      this._selectedLawType = selectedLaw;
+      if (lawBadge) lawBadge.textContent = `${lawThreads}${lawCap > 0 ? '/' + lawCap : ''} Sợi`;
+      if (lawDesc) {
+        const lawObj = p.lawType ? REALM_LAW_OPTIONS[p.lawType] : null;
+        lawDesc.textContent = lawObj
+          ? `${lawObj.icon} ${lawObj.name}: +${lawThreads * 2}% chỉ số & tốc độ, +${(lawThreads * 1.5).toFixed(1)}% tu vi.`
+          : 'Mở khóa tại Kim Tiên (Lv 45). Ngưng tụ Pháp Tắc Chi Ty tăng mạnh toàn diện.';
+      }
+      if (lawChips) {
+        lawChips.innerHTML = '';
+        Object.values(REALM_LAW_OPTIONS).forEach(law => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `law-chip-btn ${selectedLaw === law.id ? 'active' : ''}`;
+          btn.textContent = `${law.icon} ${law.name.replace(' Pháp Tắc', '')}`;
+          btn.disabled = Boolean(p.lawType && p.lawType !== law.id && p.realmIndex < 54) || p.realmIndex < 45;
+          btn.title = law.desc;
+          btn.onclick = () => {
+            this._selectedLawType = law.id;
+            this.renderRealmPowersUI();
+          };
+          lawChips.appendChild(btn);
+        });
+      }
+      if (btnLaw) {
+        if (lawCap <= 0) {
+          btnLaw.disabled = true;
+          btnLaw.textContent = '🔒 Cần Kim Tiên';
+        } else if (lawThreads >= lawCap) {
+          btnLaw.disabled = true;
+          btnLaw.textContent = `✅ Đạt Giới Hạn (${lawCap} Sợi)`;
+        } else {
+          btnLaw.disabled = false;
+          btnLaw.textContent = `♾️ Ngưng Tụ (${this.formatCultivationNumber((lawThreads + 1) * 1500)} 🪙)`;
+        }
+      }
+
+      const daoBadge = document.getElementById('dao-reincarnation-badge');
+      const daoDesc = document.getElementById('dao-ancestral-desc');
+      const btnDao = document.getElementById('btn-scatter-dao');
+      const cycles = Math.max(0, Math.floor(Number(p.reincarnationCount) || 0));
+      if (daoBadge) daoBadge.textContent = `Đạo Quả: ${cycles}`;
+      if (daoDesc) {
+        daoDesc.textContent = cycles > 0
+          ? `Đã trải qua ${cycles} kiếp Tán Đạo Trọng Tu: Vĩnh viễn +${cycles * 25}% HP, MP, Công, Thủ & Tốc độ tu luyện.`
+          : 'Chứng Đạo Tổ có thể Tán Đạo Trọng Tu: đặt lại cảnh giới để tích lũy +25% toàn bộ thuộc tính & tu vi vĩnh viễn!';
+      }
+      if (btnDao) {
+        if (p.realmIndex >= REALMS.length - 1) {
+          btnDao.disabled = false;
+          btnDao.textContent = '👑 Tán Đạo Trọng Tu';
+        } else {
+          btnDao.disabled = true;
+          btnDao.textContent = '🔒 Cần Đạo Tổ Chí Tôn';
+        }
+      }
+    }
+
+    openRealmRoadmapModal() {
+      const modal = document.getElementById('realm-roadmap-modal');
+      if (!modal) return;
+      const p = this.player;
+      const curRealm = REALMS[p?.realmIndex || 0] || REALMS[0];
+      const bannerEl = document.getElementById('roadmap-current-banner');
+      const listEl = document.getElementById('realm-roadmap-list');
+      const rootEl = document.getElementById('root-tiers-guide');
+
+      if (bannerEl) {
+        bannerEl.innerHTML = `
+          <div><strong>Cảnh Giới Hiện Tại:</strong> <span class="text-gold">${curRealm.name}</span> (${curRealm.planeName || 'Nhân Giới'})</div>
+          <div><strong>Linh Căn:</strong> <span class="text-cyan">${p?.spiritualRoot?.name || 'Chưa rõ'}</span> [${p?.spiritualRoot?.type || 'Phàm'}] — <em>${p?.spiritualRoot?.desc || ''}</em></div>
+        `;
+      }
+
+      if (listEl) {
+        const seenMajors = new Set();
+        const majors = [];
+        REALMS.forEach((r, idx) => {
+          if (!seenMajors.has(r.major)) {
+            seenMajors.add(r.major);
+            majors.push({ major: r.major, startIdx: idx, sample: r, stages: REALMS.filter(x => x.major === r.major) });
+          }
+        });
+        listEl.innerHTML = majors.map((m, order) => {
+          const isCurrent = m.major === curRealm.major;
+          const isUnlocked = (p?.realmIndex || 0) >= m.startIdx;
+          const lastStage = m.stages[m.stages.length - 1];
+          const lifeDesc = m.sample.immortal ? 'Vô hạn (Định kỳ Thiên Kiếp)' : `~${m.sample.lifespan} - ${lastStage.lifespan} năm`;
+          const stageNames = m.stages.length > 1 ? `${m.stages[0].minor} → ${lastStage.minor}` : m.stages[0].minor;
+          return `
+            <div class="roadmap-tier-card ${isCurrent ? 'current' : (isUnlocked ? 'unlocked' : '')}">
+              <div class="roadmap-tier-header">
+                <span>${order + 1}. ${m.major} ${isCurrent ? '📍' : (isUnlocked ? '✅' : '🔒')}</span>
+                <span class="badge-chip root-chip">${m.sample.planeName || 'Nhân Giới'}</span>
+              </div>
+              <div style="color: var(--text-cyan);">Tiểu cảnh: ${stageNames}</div>
+              <div style="color: var(--text-gold);">Thọ nguyên: ${lifeDesc}</div>
+              ${m.sample.featureUnlock ? `<div style="color: var(--text-emerald); margin-top:2px;">✨ ${m.sample.featureUnlock}</div>` : ''}
+            </div>
+          `;
+        }).join('');
+      }
+
+      if (rootEl) {
+        const grades = [
+          { title: 'Thiên Linh Căn (Đơn hệ)', note: 'Tốc độ 1.8x · Miễn hoàn toàn bình cảnh Trúc Cơ & Kết Đan (100%). Đại diện: Yến Như Yên.' },
+          { title: 'Dị Linh Căn (Lôi/Phong/Băng/Ám/Kiếm)', note: 'Tốc độ 2.0–2.2x · Chiến đấu vượt trội, kỹ năng dị biến. Đại diện: Lôi Vạn Hạc, Mộ Bái Linh.' },
+          { title: 'Chân Linh Căn (2–3 hệ cân bằng)', note: 'Tốc độ 1.0–1.35x · Tư chất ổn định, có khả năng Kết Đan nếu đủ tài nguyên.' },
+          { title: 'Ngụy Linh Căn (4–5 hệ hỗn tạp)', note: 'Tốc độ 0.6–0.8x · Khó qua ải Trúc Cơ nếu thiếu Trúc Cơ Đan. Đại diện: Hàn Lập (Tứ linh căn).' }
+        ];
+        rootEl.innerHTML = grades.map(g => `
+          <div class="root-tier-card">
+            <div style="font-weight:700; color:var(--text-gold); margin-bottom:2px;">${g.title}</div>
+            <div style="color:var(--text-dim);">${g.note}</div>
+          </div>
+        `).join('');
+      }
+
+      modal.classList.remove('hidden');
+      sound.playClick();
+    }
+
     gatherRegionalResources() {
       const p = this.player;
       if (!p) return;
       const selectReg = document.getElementById('select-region');
-      const regIdx = selectReg ? Number(selectReg.value || 0) : 0;
+      const regIdx = window.neonAuth?.getUser()
+        ? Math.max(0, WORLD_REGIONS.findIndex(region => region.id === p.worldLocation))
+        : (selectReg ? Number(selectReg.value || 0) : 0);
       const reg = WORLD_REGIONS[regIdx] || WORLD_REGIONS[0];
+
+      if (window.neonAuth?.getUser()) {
+        this.sendAuthoritativeCommand('gather_resources', { regionIndex: regIdx }).then(result => {
+          const reward = result.state.character.lastGatherReward;
+          const item = ITEMS[reward.itemId];
+          this.renderer.addFloatingText(`+${reward.quantity} ${item?.name || reward.itemId}`, 320, 160, '#34d399');
+          this.addLog(`🌿 Thần thức cảm ứng tại 【${reg.name}】: Thu hái ${item?.name || reward.itemId} x${reward.quantity}! (-15 Linh Lực)`, 'loot');
+          if (reward.bonusStones) {
+            this.addLog(`💎 Đào trúng một mạch linh thạch nhỏ: +${reward.bonusStones} Linh Thạch!`, 'golden');
+          }
+          this.updateUI();
+        }).catch(error => {
+          this.addLog(`⚠️ Máy chủ từ chối hái lượm: ${error.message}`, 'warning');
+        });
+        return;
+      }
 
       const mpCost = 15;
       if (p.curMp < mpCost) {
@@ -10950,9 +12730,19 @@
         this.travelToWorldRegion(region.id);
         return;
       }
+      if (window.neonAuth?.getUser()) {
+        this.sendAuthoritativeCommand('move_world_cell', { x, y }).then(() => {
+          this.worldEncounter = null;
+          this.addLog(`🧭 Máy chủ xác nhận đến ô [${x}, ${y}].`, 'system');
+          sound.playClick();
+          this.renderOpenWorldUI();
+          this.updateUI();
+        }).catch(error => this.addLog(`Máy chủ từ chối di chuyển: ${error.message}`, 'warning'));
+        return;
+      }
       const oldPosition = p.worldGridPosition || { x: 0, y: 0 };
       const distance = Math.max(1, Math.abs(x - oldPosition.x) + Math.abs(y - oldPosition.y));
-      const cost = distance * 5;
+      const cost = (p.realmIndex || 0) >= 10 ? Math.max(1, Math.floor(distance * 5 * 0.7)) : (distance * 5);
       if ((p.spiritStones || 0) < cost) {
         this.addLog(`Không đủ Linh Thạch để đi đến ô này (cần ${cost}).`, 'warning');
         return;
@@ -11175,14 +12965,24 @@
           const relation = p.worldRelations[traveler.id] || 0;
           const recruited = !!(p.worldFaction && p.worldFaction.members && p.worldFaction.members.includes(traveler.name));
           const rewardClaimed = !!p.worldEncounterRewardClaimed;
+          const portraitHtml = getTravelerPortraitSvg(traveler.id, 54);
           encounterEl.innerHTML = `
-            <div class="world-encounter-title">🤝 ${traveler.name} <span class="world-location-meta">— ${traveler.title}</span></div>
-            <div class="world-location-meta">${traveler.faction} • ${travelerRealm.name} • Tâm trạng: ${traveler.mood} • Hảo cảm: ${relation}</div>
-            <div class="world-encounter-actions">
-              <button type="button" id="btn-world-socialize" class="pixel-btn small-btn primary-btn" ${rewardClaimed ? 'disabled' : ''}>${rewardClaimed ? '✅ Đã Giao Du Lần Này' : '🍵 Giao Du Luận Đạo (+Linh Thạch)'}</button>
-              <button type="button" id="btn-world-recruit" class="pixel-btn small-btn" ${!p.worldFaction || recruited ? 'disabled' : ''}>🏳️ ${recruited ? 'Đã Chiêu Mộ' : 'Mời Vào Thế Lực'}</button>
+            <div class="world-encounter-card ${traveler.isCelebrity ? 'celebrity-guest' : ''}">
+              <div class="traveler-portrait-box">${portraitHtml}</div>
+              <div class="traveler-info-col">
+                <div class="world-encounter-title">
+                  ${traveler.isCelebrity ? '<span class="celebrity-badge">🌟 Danh Nhân</span> ' : '🤝 '}${escapeWorldText(traveler.name)}
+                  <span class="world-location-meta">— ${escapeWorldText(traveler.title)}</span>
+                </div>
+                <div class="world-location-meta">${escapeWorldText(traveler.faction || 'Tán Tu')} • ${travelerRealm.name} • Tâm trạng: ${escapeWorldText(traveler.mood || 'bình thản')} • Hảo cảm: ${relation}</div>
+                ${traveler.quote ? `<div class="traveler-quote-bubble">“${escapeWorldText(traveler.quote)}”</div>` : ''}
+                <div class="world-encounter-actions">
+                  <button type="button" id="btn-world-socialize" class="pixel-btn small-btn primary-btn" ${rewardClaimed ? 'disabled' : ''}>${rewardClaimed ? '✅ Đã Giao Du Lần Này' : (traveler.isCelebrity ? '🌟 Giao Du Xin Chữ Ký (+Linh Thạch)' : '🍵 Giao Du Luận Đạo (+Linh Thạch)')}</button>
+                  <button type="button" id="btn-world-recruit" class="pixel-btn small-btn" ${!p.worldFaction || recruited ? 'disabled' : ''}>🏳️ ${recruited ? 'Đã Chiêu Mộ' : 'Mời Vào Thế Lực'}</button>
+                </div>
+                <div class="world-encounter-note">${rewardClaimed ? 'Phần thưởng đã nhận. Một lần gặp chỉ đổi thưởng một lần.' : 'Mỗi lần gặp chỉ có một phần thưởng giao du.'}</div>
+              </div>
             </div>
-            <div class="world-encounter-note">${rewardClaimed ? 'Phần thưởng đã nhận. Một lần gặp chỉ đổi thưởng một lần.' : 'Mỗi lần gặp chỉ có một phần thưởng giao du.'}</div>
           `;
           const socializeButton = document.getElementById('btn-world-socialize');
           const recruitButton = document.getElementById('btn-world-recruit');
@@ -11517,14 +13317,6 @@
       document.body.classList.remove('combat-active-mode', 'combat-result-ready');
       const headerEl = document.getElementById('combat-active-header');
       if (headerEl) headerEl.classList.add('hidden');
-      try {
-        if (localStorage.getItem('tutien_canvas_collapsed') === 'true') {
-          const canvasContainer = document.getElementById('canvas-viewport-container');
-          if (canvasContainer) canvasContainer.classList.add('is-collapsed');
-          const canvasCollapsedBar = document.getElementById('canvas-collapsed-bar');
-          if (canvasCollapsedBar) canvasCollapsedBar.classList.remove('hidden');
-        }
-      } catch (e) {}
     }
 
     if (activeCombatEngine && activeCombatEngine.inCombat && tabId !== 'tab-combat') {
@@ -11642,27 +13434,58 @@
     };
 
     window.addEventListener('neon-auth-change', event => {
-      if (event.detail?.user && !systems.player) {
+      if (event.detail?.user) {
+        // Never merge an untrusted browser snapshot into an authenticated character.
+        systems.pauseLoops();
+        systems.player = null;
         systems.syncLoadFromApi().then(loaded => {
           if (loaded) {
             creationModal?.classList.add('hidden');
             document.body.classList.remove('auth-required');
+            systems.startLoops();
             systems.updateUI();
-          } else {
+          } else if (loaded === false) {
+            // Browser saves are untrusted; keep them on disk but require a server-created character.
+            systems.pauseLoops();
+            systems.player = null;
             showCreationForAuthenticatedPlayer();
+          } else if (loaded === null) {
+            systems.pauseLoops();
+            systems.player = null;
+            document.body.classList.add('auth-required');
+            systems.addLog('⚠️ Không kết nối được máy chủ game. Tạm khóa chơi để tránh ghi nhận trạng thái chưa xác thực.', 'danger');
           }
         });
-      } else if (!event.detail?.user && !systems.player) {
+      } else {
+        systems.pauseLoops();
+        systems.player = null;
+        try {
+          localStorage.removeItem('tutien_savegame');
+          localStorage.removeItem('tutien_savegame_backup');
+        } catch (e) {}
         requireAuthForNewPlayer();
       }
     });
 
-    const hasSave = systems.loadFromLocalStorage();
-    if (hasSave) {
-      creationModal?.classList.add('hidden');
-      systems.updateUI();
-    } else if (window.neonAuth?.getUser()) {
-      showCreationForAuthenticatedPlayer();
+    // Browser snapshots are never accepted as active gameplay state, even offline.
+    // Signed-in sessions load Neon state; signed-out players must authenticate first.
+    systems.pauseLoops();
+    systems.player = null;
+    if (window.neonAuth?.getUser()) {
+      document.body.classList.add('auth-required');
+      systems.syncLoadFromApi().then(loaded => {
+        if (loaded) {
+          creationModal?.classList.add('hidden');
+          document.body.classList.remove('auth-required');
+          systems.startLoops();
+          systems.updateUI();
+        } else if (loaded === false) {
+          showCreationForAuthenticatedPlayer();
+        } else {
+          document.body.classList.add('auth-required');
+          systems.addLog('⚠️ Không kết nối được máy chủ game. Tạm khóa chơi để tránh ghi nhận trạng thái chưa xác thực.', 'danger');
+        }
+      });
     } else {
       requireAuthForNewPlayer();
     }
@@ -11688,47 +13511,6 @@
         switchTab(tabId);
       });
     });
-
-    // Xử lý Thu gọn / Mở rộng Canvas đả tọa
-    const btnToggleCanvas = document.getElementById('btn-toggle-canvas');
-    const btnExpandCanvas = document.getElementById('btn-expand-canvas');
-    const canvasContainer = document.getElementById('canvas-viewport-container');
-    const canvasCollapsedBar = document.getElementById('canvas-collapsed-bar');
-
-    function setCanvasCollapsed(collapsed) {
-      if (!canvasContainer) return;
-      if (collapsed) {
-        canvasContainer.classList.add('is-collapsed');
-        if (canvasCollapsedBar) canvasCollapsedBar.classList.remove('hidden');
-      } else {
-        canvasContainer.classList.remove('is-collapsed');
-        if (canvasCollapsedBar) canvasCollapsedBar.classList.add('hidden');
-        if (renderer) renderer.checkVisibilityAndResume();
-      }
-      try {
-        localStorage.setItem('tutien_canvas_collapsed', collapsed ? 'true' : 'false');
-      } catch (e) {}
-    }
-
-    if (btnToggleCanvas) {
-      btnToggleCanvas.addEventListener('click', () => {
-        sound.playClick();
-        setCanvasCollapsed(true);
-      });
-    }
-
-    if (btnExpandCanvas) {
-      btnExpandCanvas.addEventListener('click', () => {
-        sound.playClick();
-        setCanvasCollapsed(false);
-      });
-    }
-
-    try {
-      if (localStorage.getItem('tutien_canvas_collapsed') === 'true') {
-        setCanvasCollapsed(true);
-      }
-    } catch (e) {}
 
     // Xử lý chuyển sub-tab (Phân mục con)
     document.querySelectorAll('.sub-tab-btn').forEach(subBtn => {
@@ -11795,6 +13577,27 @@
 
     const btnBreakthroughSanctum = document.getElementById('btn-breakthrough-sanctum');
     if (btnBreakthroughSanctum) btnBreakthroughSanctum.addEventListener('click', () => systems.breakthrough());
+
+    const btnRealmRoadmap = document.getElementById('btn-realm-roadmap');
+    if (btnRealmRoadmap) btnRealmRoadmap.addEventListener('click', () => systems.openRealmRoadmapModal());
+    const btnSanctumRoadmap = document.getElementById('btn-sanctum-roadmap');
+    if (btnSanctumRoadmap) btnSanctumRoadmap.addEventListener('click', () => systems.openRealmRoadmapModal());
+    const roadmapModal = document.getElementById('realm-roadmap-modal');
+    ['btn-close-roadmap', 'btn-close-roadmap-x'].forEach(id => {
+      const btn = document.getElementById(id);
+      if (btn) btn.addEventListener('click', () => roadmapModal?.classList.add('hidden'));
+    });
+    if (roadmapModal) {
+      roadmapModal.addEventListener('click', e => {
+        if (e.target === roadmapModal) roadmapModal.classList.add('hidden');
+      });
+    }
+    const btnNurtureNatal = document.getElementById('btn-nurture-natal');
+    if (btnNurtureNatal) btnNurtureNatal.addEventListener('click', () => systems.nurtureNatalTreasure());
+    const btnCondenseLaw = document.getElementById('btn-condense-law');
+    if (btnCondenseLaw) btnCondenseLaw.addEventListener('click', () => systems.comprehendLaw());
+    const btnScatterDao = document.getElementById('btn-scatter-dao');
+    if (btnScatterDao) btnScatterDao.addEventListener('click', () => systems.scatterDaoReincarnate());
 
     // Xem chi tiết / tháo lắp trang bị khi bấm vào slot
     ['weapon', 'armor', 'artifact'].forEach(slot => {
@@ -12011,11 +13814,26 @@
     if (btnDungeonRetreat) btnDungeonRetreat.addEventListener('click', () => systems.retreatDungeon());
 
     // Unified Keyboard Dispatcher: Combat actions, Modal shortcuts, Drawer toggle
+    const isModalBlockingShortcuts = () => {
+      if (document.body.classList.contains('auth-required')) return true;
+      const blockingIds = [
+        'auth-modal', 'creation-modal', 'event-modal', 'mobile-menu-modal',
+        'breakthrough-modal', 'herb-encyclopedia-modal', 'item-detail-modal',
+        'custom-confirm-modal', 'custom-alert-modal'
+      ];
+      return blockingIds.some(id => {
+        const el = document.getElementById(id);
+        return el && !el.classList.contains('hidden');
+      });
+    };
+
     window.addEventListener('keydown', (e) => {
       if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
 
-      // 1. Phím tắt chiến đấu khi đang trong trận
-      if (combatEngine && combatEngine.inCombat) {
+      const modalBlocking = isModalBlockingShortcuts();
+
+      // 1. Phím tắt chiến đấu khi đang trong trận (bỏ qua khi có modal đè lên)
+      if (!modalBlocking && combatEngine && combatEngine.inCombat) {
         if (['1', '2', '3', '4', '5', '6'].includes(e.key) || e.key === 'e' || e.key === 'E' || e.key === 't' || e.key === 'T') {
           e.preventDefault();
           if (!combatEngine.isPlayerTurn || combatEngine.isProcessingTurn) return;
@@ -12047,7 +13865,7 @@
       }
 
       // 2. Phím tắt giao diện chung (L: Thiên Cơ Lục, Escape: Đóng Modal, Enter/Space xác nhận)
-      if (e.key === 'l' || e.key === 'L') {
+      if (!modalBlocking && (e.key === 'l' || e.key === 'L')) {
         e.preventDefault();
         if (isLogPinned) {
           const container = document.getElementById('log-messages');
@@ -12056,6 +13874,12 @@
           toggleLogDrawer();
         }
       } else if (e.key === 'Escape') {
+        const authModal = document.getElementById('auth-modal');
+        if (authModal && !authModal.classList.contains('hidden') && !document.body.classList.contains('auth-required')) {
+          e.preventDefault();
+          window.neonAuth?.close?.();
+          return;
+        }
         const mobMenuModal = document.getElementById('mobile-menu-modal');
         if (mobMenuModal && !mobMenuModal.classList.contains('hidden')) {
           e.preventDefault();
@@ -12128,22 +13952,41 @@
     if (btnSound) {
       btnSound.addEventListener('click', () => {
         const isEnabled = sound.toggleSound();
-        btnSound.textContent = isEnabled ? '🔊 Âm Thanh: BẬT' : '🔇 Âm Thanh: TẮT';
+        const desktopText = btnSound.querySelector('.desktop-text');
+        const mobileIcon = btnSound.querySelector('.mobile-icon');
+        if (desktopText) desktopText.textContent = isEnabled ? '🔊 Âm Thanh: BẬT' : '🔇 Âm Thanh: TẮT';
+        else btnSound.textContent = isEnabled ? '🔊 Âm Thanh: BẬT' : '🔇 Âm Thanh: TẮT';
+        if (mobileIcon) mobileIcon.textContent = isEnabled ? '🔊' : '🔇';
       });
     }
 
     const btnSave = document.getElementById('btn-save');
     if (btnSave) {
       btnSave.addEventListener('click', () => {
-        systems.saveToLocalStorage();
-        sound.playLoot();
-        addLog('💾 Đã lưu dữ liệu tu tiên vào thần thức (localStorage)!', 'system');
+        if (systems.isBrowserAuthLocked()) {
+          window.neonAuth?.open?.();
+          return;
+        }
+        if (window.neonAuth?.getUser()) {
+          systems.sendAuthoritativeCommand('heartbeat').then(() => {
+            sound.playLoot();
+            addLog('💾 Trạng thái nhân vật đã được xác nhận và lưu trên máy chủ Neon.', 'system');
+          }).catch(error => addLog(`⚠️ Chưa xác nhận được lưu máy chủ: ${error.message}`, 'warning'));
+        } else {
+          systems.saveToLocalStorage();
+          sound.playLoot();
+          addLog('💾 Đã lưu trạng thái nhân vật.', 'system');
+        }
       });
     }
 
     const btnReset = document.getElementById('btn-reset-char');
     if (btnReset) {
       btnReset.addEventListener('click', () => {
+        if (systems.isBrowserAuthLocked()) {
+          window.neonAuth?.open?.();
+          return;
+        }
         systems.showConfirm(
           '⚠️ TÁN CÔNG LUÂN HỒI',
           'Đạo hữu có chắc chắn muốn tán công luân hồi, xóa bỏ toàn bộ tu vi để tái sinh không? Mọi căn cơ, đạo hạnh sẽ tán biến vào hư không!',
@@ -12159,6 +14002,13 @@
         sound.playClick();
         switchTab('tab-nhanvat');
       });
+      mobProfileBtn.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          sound.playClick();
+          switchTab('tab-nhanvat');
+        }
+      });
     }
 
     const btnMobileMenu = document.getElementById('btn-mobile-menu');
@@ -12167,6 +14017,10 @@
 
     if (btnMobileMenu && mobileMenuModal) {
       btnMobileMenu.addEventListener('click', () => {
+        if (systems.isBrowserAuthLocked()) {
+          window.neonAuth?.open?.();
+          return;
+        }
         sound.playClick();
         mobileMenuModal.classList.remove('hidden');
       });
@@ -12181,10 +14035,15 @@
     const btnMobileSave = document.getElementById('btn-mobile-save');
     if (btnMobileSave) {
       btnMobileSave.addEventListener('click', () => {
-        systems.saveToLocalStorage();
-        sound.playLoot();
-        systems.showAlert('Lưu Thành Công', 'Đã lưu dữ liệu tu tiên vào thần thức (localStorage)!');
-        mobileMenuModal.classList.add('hidden');
+        if (systems.isBrowserAuthLocked()) {
+          window.neonAuth?.open?.();
+          return;
+        }
+        systems.sendAuthoritativeCommand('heartbeat').then(() => {
+          sound.playLoot();
+          systems.showAlert('Lưu Thành Công', 'Trạng thái nhân vật đã được xác nhận và lưu trên máy chủ Neon.');
+          mobileMenuModal.classList.add('hidden');
+        }).catch(error => addLog(`⚠️ Chưa xác nhận được lưu máy chủ: ${error.message}`, 'warning'));
       });
     }
 
@@ -12220,14 +14079,18 @@
     const btnRefreshMarket = document.getElementById('btn-refresh-market');
     if (btnRefreshMarket) {
       btnRefreshMarket.addEventListener('click', () => {
-        if (!systems.player) return;
+        if (!systems.player || systems.isBrowserAuthLocked()) return;
         if (systems.player.spiritStones < 20) {
           addLog('Linh Thạch không đủ để làm mới Phường Thị (cần 20 Linh Thạch)!', 'warning');
           return;
         }
+        if (window.neonAuth?.getUser()) {
+          systems.refreshMarket(true, true);
+          return;
+        }
         systems.player.spiritStones -= 20;
         sound.playClick();
-        systems.refreshMarket();
+        systems.refreshMarket(true, false);
         addLog('Đã tiêu tốn 20 Linh Thạch làm mới hàng hóa Phường Thị!', 'system');
         systems.updateUI();
       });
@@ -12349,13 +14212,12 @@
 
     function performRoll() {
       sound.playCheatSystem();
-      btnRoll.disabled = true;
       btnRoll.classList.remove('btn-pulse');
-      btnRoll.textContent = '🔒 Đã Định Thiên Mệnh';
+      btnRoll.textContent = '🎲 Thử Vận Mệnh Khác (Xem Trước)';
 
       const hint = document.getElementById('creation-guide-hint');
       if (hint) {
-        hint.innerHTML = '✨ Thiên mệnh đã an bài! Nhấn <strong>[TẠO NHÂN VẬT & BƯỚC VÀO TIÊN ĐỒ]</strong> ở dưới để xuất thế!';
+        hint.innerHTML = '✨ Kết quả trên chỉ là mô phỏng tham khảo. Máy chủ sẽ ấn định Thiên Mệnh thật khi đạo hữu tạo nhân vật.';
         hint.style.color = '#34d399';
       }
 
@@ -12459,30 +14321,50 @@
     }
     checkReady();
 
-    btnStart.onclick = () => {
-      // Tự động quay thiên mệnh nếu người chơi chưa bấm quay
-      if (!rolledDestiny) {
-        performRoll();
-      }
-
-      sound.playBreakthrough();
+    btnStart.onclick = async () => {
       const daoHieuInput = document.getElementById('input-dao-hieu').value.trim() || 'Hàn Lập';
       const cheatNameInput = document.getElementById('input-cheat-name').value.trim() || 'Hệ Thống Vô Địch';
-
-      systems.initNewCharacter(
-        daoHieuInput,
-        rolledDestiny.root,
-        rolledDestiny.physique,
-        rolledDestiny.comprehension,
-        selectedPathId || 'kiem_tu',
-        cheatNameInput,
-        selectedCoreId || 'signin',
-        selectedPerkId || 'breakthrough_guard'
-      );
-
-      modal.classList.add('hidden');
-      systems.saveToLocalStorage();
-      systems.updateUI();
+      btnStart.disabled = true;
+      btnStart.textContent = 'Đang khởi tạo nhân vật trên máy chủ...';
+      try {
+        const result = await systems.createAuthoritativeCharacter(
+          daoHieuInput,
+          cheatNameInput,
+          selectedPathId || 'kiem_tu',
+          selectedCoreId || 'signin',
+          selectedPerkId || 'breakthrough_guard'
+        );
+        const serverCharacter = result.state.character;
+        rolledDestiny = {
+          root: SPIRITUAL_ROOTS[serverCharacter.root],
+          physique: PHYSIQUES[serverCharacter.physique],
+          comprehension: serverCharacter.comprehension
+        };
+        resultBox.classList.remove('hidden');
+        rollRootEl.textContent = `${rolledDestiny.root.name} (${rolledDestiny.root.desc})`;
+        rollPhyEl.textContent = `${rolledDestiny.physique.name} [${rolledDestiny.physique.tier}] (${rolledDestiny.physique.desc})`;
+        rollCompEl.textContent = `${rolledDestiny.comprehension}% ${rolledDestiny.comprehension >= 100 ? '⭐ [Thiên tài ngàn năm]' : (rolledDestiny.comprehension < 70 ? '⚠️ [Tư chất ngu độn]' : '⚡ [Bình thường]')}`;
+        sound.playBreakthrough();
+        systems.initNewCharacter(
+          daoHieuInput,
+          rolledDestiny.root,
+          rolledDestiny.physique,
+          rolledDestiny.comprehension,
+          selectedPathId || 'kiem_tu',
+          cheatNameInput,
+          selectedCoreId || 'signin',
+          selectedPerkId || 'breakthrough_guard'
+        );
+        systems.applyAuthoritativeState(result.state, true);
+        modal.classList.add('hidden');
+        document.body.classList.remove('auth-required');
+        systems.saveToLocalStorage();
+        systems.updateUI();
+      } catch (error) {
+        systems.addLog(`⚠️ Không thể tạo nhân vật trên máy chủ: ${error.message}`, 'danger');
+        btnStart.disabled = false;
+        btnStart.textContent = 'TẠO NHÂN VẬT & BƯỚC VÀO TIÊN ĐỒ';
+      }
     };
   }
 
@@ -12499,13 +14381,18 @@
     window.SECTS = SECTS;
     window.SECT_QUESTS = SECT_QUESTS;
     window.WORLD_REGIONS = WORLD_REGIONS;
+    window.WORLD_TRAVELERS = WORLD_TRAVELERS;
+    window.getTravelerPortraitSvg = getTravelerPortraitSvg;
     window.MONSTERS = MONSTERS;
     window.ITEMS = ITEMS;
     window.ALCHEMY_QUALITY_LEVELS = ALCHEMY_QUALITY_LEVELS;
     window.MASTERY_THRESHOLDS = MASTERY_THRESHOLDS;
     window.ITEM_PIXEL_SPRITES = ITEM_PIXEL_SPRITES;
     window.getItemPixelSvg = getItemPixelSvg;
+    window.COMPANIONS = COMPANIONS;
     window.REALMS = REALMS;
+    window.REALM_LAW_OPTIONS = REALM_LAW_OPTIONS;
+    window.SPIRITUAL_ROOTS = SPIRITUAL_ROOTS;
     window.SCENES = SCENES;
     window.showXianxiaToast = showXianxiaToast;
     window.showPixelHoverTooltip = showPixelHoverTooltip;
@@ -12525,6 +14412,8 @@
       SECTS,
       SECT_QUESTS,
       WORLD_REGIONS,
+      WORLD_TRAVELERS,
+      getTravelerPortraitSvg,
       MONSTERS,
       ITEMS,
       ALCHEMY_QUALITY_LEVELS,
@@ -12533,6 +14422,8 @@
       getItemPixelSvg,
       COMPANIONS,
       REALMS,
+      REALM_LAW_OPTIONS,
+      SPIRITUAL_ROOTS,
       SCENES,
       showXianxiaToast,
       showPixelHoverTooltip

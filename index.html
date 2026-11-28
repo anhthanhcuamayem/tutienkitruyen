@@ -10,31 +10,32 @@
   <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:ital,wght@0,400;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;600;700&family=VT323&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
 </head>
-<body class="tab-nhanvat-active subtab-meditate-active">
+<body class="tab-nhanvat-active subtab-meditate-active auth-required">
 
   <!-- HEADER BAR -->
   <header class="game-header">
     <div class="game-title">
-      <span class="desktop-title">☯️ TU TIÊN KỲ TRUYỆN: THIÊN ĐẠO LUÂN HỒI</span>
-      <span class="mobile-title">☯️ TU TIÊN KỲ TRUYỆN</span>
+      <span class="header-brand-emblem" aria-hidden="true">☯️</span>
+      <span class="desktop-title">TU TIÊN KỲ TRUYỆN: THIÊN ĐẠO LUÂN HỒI</span>
+      <span class="mobile-title">TU TIÊN KỲ TRUYỆN</span>
     </div>
     <div class="header-actions">
-      <button id="btn-sound-toggle" class="pixel-btn small-btn" title="Bật/Tắt Âm Thanh">
+      <button id="btn-sound-toggle" type="button" class="pixel-btn small-btn" title="Bật/Tắt Âm Thanh">
         <span class="desktop-text">🔊 Âm Thanh: BẬT</span>
         <span class="mobile-icon">🔊</span>
       </button>
-      <button id="btn-save" class="pixel-btn small-btn" title="Lưu Dữ Liệu">
+      <button id="btn-save" type="button" class="pixel-btn small-btn" title="Đồng Bộ / Lưu Dữ Liệu">
         <span class="desktop-text">💾 Lưu Game</span>
         <span class="mobile-icon">💾</span>
       </button>
-      <button id="btn-reset-char" class="pixel-btn small-btn primary-btn desktop-only" title="Xóa nhân vật làm lại cuộc đời">🔄 Luân Hồi</button>
-      <button id="btn-account" class="pixel-btn small-btn auth-account-btn" title="Đăng nhập tài khoản">
-        <span id="auth-account-icon">👤</span>
+      <button id="btn-reset-char" type="button" class="pixel-btn small-btn primary-btn desktop-only" title="Tán công luân hồi, tái lập nhân vật mới">🔄 Luân Hồi</button>
+      <button id="btn-account" type="button" class="pixel-btn small-btn auth-account-btn" title="Quản lý tài khoản đạo hữu">
+        <span id="auth-account-icon" aria-hidden="true">👤</span>
         <span id="auth-account-label" class="desktop-text">Đăng nhập</span>
       </button>
-      <button id="btn-mobile-menu" class="pixel-btn small-btn mobile-only" title="Quản Lý Dữ Liệu">⚙️</button>
-      <button id="btn-toggle-log" class="pixel-btn small-btn btn-3d" title="Mở/Đóng Nhật Ký Thiên Cơ Lục (Phím L)">
-        📜 <span class="desktop-text">Thiên Cơ Lục</span> <span id="log-unread-badge" class="badge-unread hidden">0</span>
+      <button id="btn-mobile-menu" type="button" class="pixel-btn small-btn mobile-only" aria-label="Mở cài đặt" title="Quản Lý Dữ Liệu">⚙️</button>
+      <button id="btn-toggle-log" type="button" class="pixel-btn small-btn btn-3d" title="Mở/Đóng Nhật Ký Thiên Cơ Lục (Phím L)">
+        <span aria-hidden="true">📜</span> <span class="desktop-text">Thiên Cơ Lục</span> <span id="log-unread-badge" class="badge-unread hidden">0</span>
       </button>
     </div>
   </header>
@@ -46,11 +47,11 @@
   <div class="game-container">
 
     <!-- CỘT TRÁI: THÔNG TIN ĐẠO HỮU -->
-    <aside class="left-panel xianxia-panel">
-      <div class="panel-ornament-tl"></div>
-      <div class="panel-ornament-tr"></div>
-      <div class="panel-ornament-bl"></div>
-      <div class="panel-ornament-br"></div>
+    <aside class="left-panel xianxia-panel" aria-label="Hồ sơ tu sĩ">
+      <div class="panel-ornament-tl" aria-hidden="true"></div>
+      <div class="panel-ornament-tr" aria-hidden="true"></div>
+      <div class="panel-ornament-bl" aria-hidden="true"></div>
+      <div class="panel-ornament-br" aria-hidden="true"></div>
 
       <!-- Thông tin cơ bản & Avatar Ngọc Bài -->
       <div class="character-card">
@@ -68,6 +69,10 @@
           <div class="char-realm-wrapper">
             <div id="player-realm" class="char-realm-badge">Luyện Khí Tầng 1</div>
           </div>
+          <div class="plane-roadmap-row">
+            <span id="player-plane-badge" class="plane-badge plane-nhan">🌍 Nhân Giới</span>
+            <button id="btn-realm-roadmap" type="button" class="pixel-btn small-btn realm-roadmap-btn" title="Xem 14 Đại Cảnh Giới & Bảng Linh Căn Phàm Nhân Tu Tiên">📜 Lộ Đồ</button>
+          </div>
           <div id="player-age" class="char-age">16 / 100 tuổi (Tháng 1)</div>
         </div>
       </div>
@@ -76,7 +81,7 @@
       <div class="bar-group">
         <div class="bar-container">
           <div class="bar-title-row">
-            <span class="bar-name">Khí Huyết (HP)</span>
+            <span class="bar-name"><img src="assets/ui/icon_hp.png" class="stat-icon-img stat-icon-sm" alt="" aria-hidden="true">Khí Huyết (HP)</span>
           </div>
           <div class="progress-bar-bg hp-bg">
             <div id="player-hp-bar" class="progress-bar-fill hp-fill" style="width: 100%;"></div>
@@ -87,7 +92,7 @@
 
         <div class="bar-container">
           <div class="bar-title-row">
-            <span class="bar-name">Linh Lực (MP)</span>
+            <span class="bar-name"><img src="assets/ui/icon_mp.png" class="stat-icon-img stat-icon-sm" alt="" aria-hidden="true">Linh Lực (MP)</span>
           </div>
           <div class="progress-bar-bg mp-bg">
             <div id="player-mp-bar" class="progress-bar-fill mp-fill" style="width: 100%;"></div>
@@ -98,7 +103,7 @@
 
         <div class="bar-container">
           <div class="bar-title-row">
-            <span class="bar-name">Tu Vi (EXP)</span>
+            <span class="bar-name"><span aria-hidden="true">✨</span> Tu Vi (EXP)</span>
           </div>
           <div class="progress-bar-bg exp-bg">
             <div id="player-exp-bar" class="progress-bar-fill exp-fill" style="width: 0%;"></div>
@@ -109,17 +114,17 @@
       </div>
 
       <!-- Nút Đột Phá Nổi Bật -->
-      <button id="btn-breakthrough" class="pixel-btn primary-btn btn-breakthrough" disabled>
-        <span class="lock-icon">🔒</span> <span class="breakthrough-btn-text">Tu Vi Chưa Đủ</span>
+      <button id="btn-breakthrough" type="button" class="pixel-btn primary-btn btn-breakthrough" disabled>
+        <span class="lock-icon" aria-hidden="true">🔒</span> <span class="breakthrough-btn-text">Tu Vi Chưa Đủ</span>
       </button>
 
       <!-- Bảng Chỉ Số Chiến Đấu (Lưới 2x2 Grid) -->
       <div class="combat-stats-section">
-        <div class="section-title">⚔️ Chỉ Số Chiến Đấu</div>
+        <div class="section-title"><img src="assets/ui/icon_atk.png" class="stat-icon-img stat-icon-md" alt="" aria-hidden="true">Chỉ Số Chiến Đấu</div>
         <div class="stats-grid-2x2">
           <div class="stat-card atk-card">
             <div class="stat-card-header">
-              <span class="stat-icon">⚔️</span>
+              <span class="stat-icon"><img src="assets/ui/icon_atk.png" class="stat-icon-img" alt="" aria-hidden="true"></span>
               <span class="stat-name">Công Kích</span>
             </div>
             <div id="player-stat-atk" class="stat-number text-red">25</div>
@@ -127,7 +132,7 @@
 
           <div class="stat-card def-card">
             <div class="stat-card-header">
-              <span class="stat-icon">🛡️</span>
+              <span class="stat-icon"><img src="assets/ui/icon_def.png" class="stat-icon-img" alt="" aria-hidden="true"></span>
               <span class="stat-name">Phòng Ngự</span>
             </div>
             <div id="player-stat-def" class="stat-number text-cyan">12</div>
@@ -135,7 +140,7 @@
 
           <div class="stat-card spd-card">
             <div class="stat-card-header">
-              <span class="stat-icon">👟</span>
+              <span class="stat-icon"><img src="assets/ui/icon_spd.png" class="stat-icon-img" alt="" aria-hidden="true"></span>
               <span class="stat-name">Thân Pháp</span>
             </div>
             <div id="player-stat-spd" class="stat-number text-emerald">15</div>
@@ -143,7 +148,7 @@
 
           <div class="stat-card crit-card">
             <div class="stat-card-header">
-              <span class="stat-icon">⚡</span>
+              <span class="stat-icon"><img src="assets/ui/icon_crit.png" class="stat-icon-img" alt="" aria-hidden="true"></span>
               <span class="stat-name">Bạo Kích</span>
             </div>
             <div id="player-stat-crit" class="stat-number text-gold">5%</div>
@@ -153,7 +158,7 @@
 
       <!-- Bảng Căn Cơ & Tài Nguyên (Badges Phẩm Chất) -->
       <div class="talents-section">
-        <div class="section-title">🔮 Tiên Duyên & Căn Cơ</div>
+        <div class="section-title"><span aria-hidden="true">🔮</span> Tiên Duyên &amp; Căn Cơ</div>
         <div class="talent-badges-grid">
           <div class="talent-badge-item">
             <span class="badge-label">Linh Căn:</span>
@@ -168,7 +173,7 @@
             <span id="player-stat-comp" class="badge-chip comp-chip">100% (x1.00)</span>
           </div>
           <div class="talent-badge-item">
-            <span class="badge-label">Linh Thạch:</span>
+            <span class="badge-label"><img src="assets/ui/icon_stone.png" class="currency-icon-img stat-icon-sm" alt="" aria-hidden="true">Linh Thạch:</span>
             <span id="player-stones" class="badge-chip stone-chip">100</span>
           </div>
         </div>
@@ -184,7 +189,7 @@
 
       <!-- THANH HUD ĐẠO HỮU MOBILE (Hiển thị cố định trên điện thoại) -->
       <div id="mobile-top-hud" class="mobile-top-hud">
-        <div class="mobile-hud-profile-pill" id="btn-mobile-goto-profile" title="Chạm để xem hồ sơ nhân vật">
+        <div class="mobile-hud-profile-pill" id="btn-mobile-goto-profile" role="button" tabindex="0" aria-label="Xem hồ sơ nhân vật" title="Chạm để xem hồ sơ nhân vật">
           <canvas id="mobile-avatar-canvas" width="32" height="32" class="mobile-hud-avatar"></canvas>
           <div class="mobile-hud-identity">
             <span id="mobile-player-name" class="mobile-hud-name">Hàn Lập</span>
@@ -208,62 +213,55 @@
           </div>
         </div>
         <div class="mobile-hud-stones" title="Linh Thạch">
-          <span>🪙</span><span id="mobile-player-stones">100</span>
+          <span aria-hidden="true"><img src="assets/ui/icon_stone.png" class="currency-icon-img" alt=""></span><span id="mobile-player-stones">100</span>
         </div>
       </div>
 
       <!-- Thanh Tabs Điều Khiển Đặt Trên Cùng (Trên Mobile là Bottom Navigation Bar) -->
-      <nav class="tab-nav-bar">
-        <button class="tab-btn active" data-tab="tab-nhanvat">
-          <span class="tab-icon">👤</span>
+      <nav class="tab-nav-bar" aria-label="Điều hướng chính">
+        <button type="button" class="tab-btn active" data-tab="tab-nhanvat">
+          <span class="tab-icon" aria-hidden="true">👤</span>
           <span class="tab-label">Nhân Vật</span>
         </button>
-        <button class="tab-btn" data-tab="tab-tiengioi">
-          <span class="tab-icon">🗺️</span>
+        <button type="button" class="tab-btn" data-tab="tab-tiengioi">
+          <span class="tab-icon" aria-hidden="true">🗺️</span>
           <span class="tab-label">Tiên Giới</span>
         </button>
-        <button class="tab-btn" data-tab="tab-bachbao">
-          <span class="tab-icon">🎒</span>
+        <button type="button" class="tab-btn" data-tab="tab-bachbao">
+          <span class="tab-icon" aria-hidden="true"><img src="assets/ui/icon_bag.png" class="tab-icon-img" alt=""></span>
           <span class="tab-label">Bách Bảo</span>
         </button>
-        <button class="tab-btn" data-tab="tab-cheat">
-          <span class="tab-icon">🌀</span>
+        <button type="button" class="tab-btn" data-tab="tab-cheat">
+          <span class="tab-icon" aria-hidden="true"><img src="assets/ui/icon_alchemy.png" class="tab-icon-img" alt=""></span>
           <span class="tab-label">Kim Thủ Chỉ</span>
         </button>
       </nav>
 
-      <!-- Khung Canvas: Chỉ hiển thị ở Tab Nhân Vật (ngồi thiền) hoặc khi Chiến Đấu -->
-      <div class="canvas-viewport" id="canvas-viewport-container">
-        <button id="btn-toggle-canvas" class="canvas-toggle-btn" title="Thu gọn màn hình đả tọa" aria-label="Thu gọn màn hình">
-          <span id="canvas-toggle-icon">▲ Thu gọn</span>
-        </button>
-        <canvas id="main-canvas" width="640" height="360"></canvas>
-        <div id="canvas-status-banner" class="canvas-status-hud">
-          <span class="status-orb"></span>
-          <span id="canvas-status-text">Đang đả tọa hấp thu thiên địa linh khí...</span>
-        </div>
-      </div>
-      <div id="canvas-collapsed-bar" class="canvas-collapsed-pill hidden">
-        <button id="btn-expand-canvas" class="pixel-btn small-btn">🧘 Hiện Màn Hình Đả Tọa (▼)</button>
-      </div>
-
       <!-- Banner Cảnh Báo Trạng Thái Chiến Đấu Khẩn Cấp (Hiện Khi Vào Trận) -->
       <div id="combat-active-header" class="combat-active-banner hidden">
         <div class="combat-banner-title">
-          <span class="combat-flame">⚔️</span>
+          <span class="combat-flame" aria-hidden="true">⚔️</span>
           <span>TRẠNG THÁI CHIẾN ĐẤU: GIAO TRANH HUNG HIỂM</span>
-          <span class="combat-flame">⚔️</span>
+          <span class="combat-flame" aria-hidden="true">⚔️</span>
         </div>
       </div>
 
       <div class="tab-content-area">
+        <!-- Canvas nằm trong vùng cuộn nên cuộn cùng nội dung tab -->
+        <div class="canvas-viewport" id="canvas-viewport-container">
+          <canvas id="main-canvas" width="640" height="360"></canvas>
+          <div id="canvas-status-banner" class="canvas-status-hud">
+            <span class="status-orb" aria-hidden="true"></span>
+            <span id="canvas-status-text">Đang đả tọa hấp thu thiên địa linh khí...</span>
+          </div>
+        </div>
 
         <!-- TAB 1: NHÂN VẬT (ĐẢ TỌA TU LUYỆN & ĐỘNG PHỦ LUYỆN ĐAN) -->
         <section id="tab-nhanvat" class="tab-pane active">
           <div class="sub-tab-bar">
-            <button class="sub-tab-btn active" data-subtab="subtab-meditate">🧘 Đả Tọa Tu Luyện</button>
-            <button class="sub-tab-btn" data-subtab="subtab-skills">⚔️ Chiêu Thức</button>
-            <button class="sub-tab-btn" data-subtab="subtab-alchemy">🏠 Động Phủ Luyện Đan</button>
+            <button type="button" class="sub-tab-btn active" data-subtab="subtab-meditate">🧘 Đả Tọa Tu Luyện</button>
+            <button type="button" class="sub-tab-btn" data-subtab="subtab-skills">⚔️ Chiêu Thức</button>
+            <button type="button" class="sub-tab-btn" data-subtab="subtab-alchemy"><img src="assets/ui/icon_alchemy.png" class="pixel-icon-img stat-icon-md" alt="" aria-hidden="true">Động Phủ Luyện Đan</button>
           </div>
 
           <!-- Phân mục 1: Đả Tọa & Chỉ Số Nhân Vật -->
@@ -272,7 +270,7 @@
             <div class="meditation-sanctum-card pixel-box">
               <div class="sanctum-header">
                 <div class="sanctum-title-row">
-                  <span class="sanctum-icon">🧘</span>
+                  <span class="sanctum-icon" aria-hidden="true">🧘</span>
                   <span class="sanctum-title">Động Phủ Bế Quan • Chu Thiên Vận Khí</span>
                   <span id="meditation-status-badge" class="badge-chip root-chip badge-enlightened">Vô Vi Thanh Tịnh</span>
                 </div>
@@ -313,10 +311,10 @@
 
               <!-- Hàng nút hành động Đả Tọa 3D -->
               <div class="sanctum-actions-row">
-                <button id="btn-gather-qi" class="pixel-btn primary-btn btn-3d">✨ Tụ Linh Nhập Thể</button>
-                <button id="btn-use-exp-pill" class="pixel-btn btn-3d">💊 Nuốt Tụ Khí Đan (+350)</button>
-                <button id="btn-breakthrough-sanctum" class="pixel-btn btn-3d btn-breakthrough" disabled>
-                  <span class="lock-icon">🔒</span> <span class="breakthrough-btn-text">Tu Vi Chưa Đủ</span>
+                <button id="btn-gather-qi" type="button" class="pixel-btn primary-btn btn-3d">✨ Tụ Linh Nhập Thể</button>
+                <button id="btn-use-exp-pill" type="button" class="pixel-btn btn-3d">💊 Nuốt Tụ Khí Đan (+350)</button>
+                <button id="btn-breakthrough-sanctum" type="button" class="pixel-btn btn-3d btn-breakthrough" disabled>
+                  <span class="lock-icon" aria-hidden="true">🔒</span> <span class="breakthrough-btn-text">Tu Vi Chưa Đủ</span>
                 </button>
               </div>
             </div>
@@ -331,7 +329,7 @@
                 <div class="bar-group" style="margin-top: 6px;">
                   <div class="bar-container">
                     <div class="bar-title-row">
-                      <span class="bar-name">Khí Huyết (HP)</span>
+                      <span class="bar-name"><img src="assets/ui/icon_hp.png" class="stat-icon-img" style="width:14px;height:14px;margin-right:4px;" alt="HP">Khí Huyết (HP)</span>
                     </div>
                     <div class="progress-bar-bg hp-bg">
                       <div id="char-hp-bar" class="progress-bar-fill hp-fill" style="width: 100%;"></div>
@@ -342,7 +340,7 @@
 
                   <div class="bar-container">
                     <div class="bar-title-row">
-                      <span class="bar-name">Linh Lực (MP)</span>
+                      <span class="bar-name"><img src="assets/ui/icon_mp.png" class="stat-icon-img" style="width:14px;height:14px;margin-right:4px;" alt="MP">Linh Lực (MP)</span>
                     </div>
                     <div class="progress-bar-bg mp-bg">
                       <div id="char-mp-bar" class="progress-bar-fill mp-fill" style="width: 100%;"></div>
@@ -367,7 +365,7 @@
                 <div class="stats-grid-2x2" style="margin-top: 10px;">
                   <div class="stat-card atk-card">
                     <div class="stat-card-header">
-                      <span class="stat-icon">⚔️</span>
+                      <span class="stat-icon"><img src="assets/ui/icon_atk.png" class="stat-icon-img" alt="⚔️"></span>
                       <span class="stat-name">Công Kích</span>
                     </div>
                     <div id="char-stat-atk" class="stat-number text-red">25</div>
@@ -375,7 +373,7 @@
 
                   <div class="stat-card def-card">
                     <div class="stat-card-header">
-                      <span class="stat-icon">🛡️</span>
+                      <span class="stat-icon"><img src="assets/ui/icon_def.png" class="stat-icon-img" alt="🛡️"></span>
                       <span class="stat-name">Phòng Ngự</span>
                     </div>
                     <div id="char-stat-def" class="stat-number text-cyan">12</div>
@@ -383,7 +381,7 @@
 
                   <div class="stat-card spd-card">
                     <div class="stat-card-header">
-                      <span class="stat-icon">👟</span>
+                      <span class="stat-icon"><img src="assets/ui/icon_spd.png" class="stat-icon-img" alt="👟"></span>
                       <span class="stat-name">Thân Pháp</span>
                     </div>
                     <div id="char-stat-spd" class="stat-number text-emerald">15</div>
@@ -391,7 +389,7 @@
 
                   <div class="stat-card crit-card">
                     <div class="stat-card-header">
-                      <span class="stat-icon">⚡</span>
+                      <span class="stat-icon"><img src="assets/ui/icon_crit.png" class="stat-icon-img" alt="⚡"></span>
                       <span class="stat-name">Bạo Kích</span>
                     </div>
                     <div id="char-stat-crit" class="stat-number text-gold">5%</div>
@@ -430,30 +428,86 @@
                 <div class="char-equipment-section" style="margin-top: 10px;">
                   <div class="equipment-title-row">
                     <span>🥋 Bản Thân Trang Bị</span>
-                    <span style="font-size: 10px; color: var(--text-dim);">(Bấm để xem chi tiết)</span>
+                    <span class="chamber-subnote">(Bấm để xem chi tiết)</span>
                   </div>
                   <div class="char-equipment-grid">
-                    <div id="slot-weapon" class="gear-slot-item" data-slot="weapon" title="Xem chi tiết vũ khí">
-                      <span class="gear-slot-icon">🗡️</span>
+                    <div id="slot-weapon" class="gear-slot-item" data-slot="weapon" role="button" tabindex="0" title="Xem chi tiết vũ khí">
+                      <span class="gear-slot-icon" aria-hidden="true">🗡️</span>
                       <div class="gear-slot-info">
                         <div class="gear-slot-type">Binh Khí</div>
                         <div id="char-gear-weapon" class="gear-slot-name text-gold">Chưa có</div>
                       </div>
                     </div>
-                    <div id="slot-armor" class="gear-slot-item" data-slot="armor" title="Xem chi tiết hộ giáp">
-                      <span class="gear-slot-icon">🛡️</span>
+                    <div id="slot-armor" class="gear-slot-item" data-slot="armor" role="button" tabindex="0" title="Xem chi tiết hộ giáp">
+                      <span class="gear-slot-icon" aria-hidden="true">🛡️</span>
                       <div class="gear-slot-info">
                         <div class="gear-slot-type">Hộ Giáp</div>
                         <div id="char-gear-armor" class="gear-slot-name text-cyan">Chưa có</div>
                       </div>
                     </div>
-                    <div id="slot-artifact" class="gear-slot-item" data-slot="artifact" title="Xem chi tiết pháp bảo">
-                      <span class="gear-slot-icon">🔮</span>
+                    <div id="slot-artifact" class="gear-slot-item" data-slot="artifact" role="button" tabindex="0" title="Xem chi tiết pháp bảo">
+                      <span class="gear-slot-icon" aria-hidden="true">🔮</span>
                       <div class="gear-slot-info">
                         <div class="gear-slot-type">Pháp Bảo</div>
                         <div id="char-gear-artifact" class="gear-slot-name text-purple">Chưa có</div>
                       </div>
                     </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- KHỐI 3: THẦN THÔNG CẢNH GIỚI & ĐẠI ĐẠO PHÁP TẮC (PHÀM NHÂN TU TIÊN) -->
+            <div id="realm-powers-card" class="meditation-sanctum-card pixel-box realm-powers-card">
+              <div class="sanctum-header">
+                <div class="sanctum-title-row">
+                  <span class="sanctum-icon" aria-hidden="true">🌌</span>
+                  <span class="sanctum-title">Thần Thông Cảnh Giới &amp; Pháp Tắc Đại Đạo</span>
+                  <span id="realm-powers-plane-pill" class="badge-chip root-chip">Nhân Giới</span>
+                  <button id="btn-sanctum-roadmap" type="button" class="pixel-btn small-btn" style="margin-left:auto;">📜 Toàn Cảnh 14 Cấp</button>
+                </div>
+                <div class="sanctum-subtitle">Mỗi đại cảnh giới mở khóa một tầng thần thông từ Nhân Giới đến Đạo Tổ Chí Tôn.</div>
+              </div>
+              <div class="realm-power-grid">
+                <div class="realm-power-box">
+                  <div class="power-box-head">
+                    <span class="power-box-title">🔥 Bản Mệnh Pháp Bảo</span>
+                    <span id="natal-treasure-lvl" class="badge-chip stone-chip">Lv 0/10</span>
+                  </div>
+                  <div id="natal-treasure-desc" class="power-box-desc">Mở khóa tại Kết Đan Kỳ. Uẩn dưỡng tăng vĩnh viễn +4% HP, MP, Công, Thủ mỗi cấp.</div>
+                  <div class="power-box-actions">
+                    <button id="btn-nurture-natal" type="button" class="pixel-btn small-btn primary-btn" disabled>🔒 Cần Kết Đan Kỳ</button>
+                  </div>
+                </div>
+
+                <div class="realm-power-box">
+                  <div class="power-box-head">
+                    <span class="power-box-title">⚡ Thần Thông Nội Tại</span>
+                    <span id="tribulation-count-badge" class="badge-chip phy-chip">Thiên Kiếp: 0</span>
+                  </div>
+                  <div id="realm-unlocks-summary" class="power-box-desc">Luyện Khí nhập môn. Đạt Trúc Cơ mở Ngự Khí Phi Hành, Nguyên Anh mở Xuất Khiếu Thuấn Di.</div>
+                </div>
+
+                <div class="realm-power-box">
+                  <div class="power-box-head">
+                    <span class="power-box-title">♾️ Pháp Tắc Chi Ty</span>
+                    <span id="law-threads-badge" class="badge-chip comp-chip">0 Sợi</span>
+                  </div>
+                  <div id="law-threads-desc" class="power-box-desc">Mở khóa tại Kim Tiên. Ngưng tụ Pháp Tắc (Thời Gian / Không Gian / Lôi / Luân Hồi / Ngũ Hành).</div>
+                  <div id="law-select-chips" class="law-chip-group"></div>
+                  <div class="power-box-actions">
+                    <button id="btn-condense-law" type="button" class="pixel-btn small-btn primary-btn" disabled>🔒 Cần Kim Tiên</button>
+                  </div>
+                </div>
+
+                <div class="realm-power-box">
+                  <div class="power-box-head">
+                    <span class="power-box-title">👑 Đạo Tổ Luân Hồi</span>
+                    <span id="dao-reincarnation-badge" class="badge-chip root-chip">Đạo Quả: 0</span>
+                  </div>
+                  <div id="dao-ancestral-desc" class="power-box-desc">Chứng Đạo Tổ có thể Tán Đạo Trọng Tu: đặt lại cảnh giới để tích lũy +25% toàn bộ thuộc tính &amp; tốc độ tu vi vĩnh viễn!</div>
+                  <div class="power-box-actions">
+                    <button id="btn-scatter-dao" type="button" class="pixel-btn small-btn btn-danger" disabled>🔒 Cần Đạo Tổ Chí Tôn</button>
                   </div>
                 </div>
               </div>
@@ -481,74 +535,74 @@
 
           <!-- Phân mục 2: Luyện Đan -->
           <div id="subtab-alchemy" class="sub-tab-content">
-            <div class="pixel-box">
-              <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
+            <div class="pixel-box cauldron-chamber-box">
+              <div class="chamber-header-row">
                 <div>
-                  <h3>🧪 Bát Quái Đan Lò & 🔨 Luyện Khí Đài</h3>
-                  <p style="color: var(--text-dim); margin-top: 4px;">Hai lò vận hành riêng: luyện đan tạo dược lực phẩm 1–9, luyện khí tôi luyện pháp bảo và tăng thông thạo độc lập.</p>
+                  <h3>🧪 Bát Quái Đan Lò &amp; 🔨 Luyện Khí Đài</h3>
+                  <p class="chamber-subtitle">Hai lò vận hành riêng: luyện đan tạo dược lực phẩm 1–9, luyện khí tôi luyện pháp bảo và tăng thông thạo độc lập.</p>
                 </div>
-                <button id="btn-open-herb-encyclopedia" class="pixel-btn" style="border-color: #38bdf8; color: #38bdf8;">📖 Tra Cứu Dược Điển</button>
+                <button id="btn-open-herb-encyclopedia" type="button" class="pixel-btn btn-outline-cyan">📖 Tra Cứu Dược Điển</button>
               </div>
 
               <!-- Interactive Alchemy Session HUD (Shown when crafting) -->
-              <div id="interactive-alchemy-panel" class="interactive-alchemy-panel hidden" style="margin-top: 14px; padding: 12px; background: rgba(15, 23, 42, 0.9); border: 2px solid var(--border-gold); border-radius: 4px;">
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; flex-wrap: wrap; gap: 6px;">
-                  <span id="alchemy-recipe-title" style="font-weight: bold; color: var(--text-gold); font-size: 14px;">🔥 Đang Luyện: ...</span>
-                  <span id="alchemy-grade-preview" style="font-weight: bold; color: #38bdf8; font-size: 13px;">Dự kiến: Tứ Phẩm</span>
-                  <span id="alchemy-mastery" style="font-size: 12px; color: #c084fc;">Thông thạo luyện đan: 1 phẩm</span>
+              <div id="interactive-alchemy-panel" class="interactive-alchemy-panel interactive-cauldron-panel hidden">
+                <div class="cauldron-status-header">
+                  <span id="alchemy-recipe-title" class="cauldron-title text-gold">🔥 Đang Luyện: ...</span>
+                  <span id="alchemy-grade-preview" class="cauldron-preview text-cyan">Dự kiến: Tứ Phẩm</span>
+                  <span id="alchemy-mastery" class="cauldron-mastery text-purple">Thông thạo luyện đan: 1 phẩm</span>
                 </div>
                 <!-- Purity Bar -->
-                <div style="margin-bottom: 8px;">
-                  <div style="display: flex; justify-content: space-between; font-size: 11px; margin-bottom: 2px;">
+                <div class="cauldron-meter-block">
+                  <div class="cauldron-meter-label">
                     <span>Độ Tinh Thuần (Purity):</span>
                     <span id="alchemy-purity-text">50%</span>
                   </div>
                   <div class="progress-bar-bg"><div id="alchemy-purity-bar" class="progress-bar-fill exp-fill" style="width: 50%;"></div></div>
                 </div>
                 <!-- Temperature Gauge & Controls -->
-                <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;">
-                  <div style="flex: 1; min-width: 180px;">
-                    <div style="font-size: 11px; margin-bottom: 2px;">
-                    <span>Nhiệt Độ: <strong id="alchemy-temp-text">54°C</strong> (Khoảng chuẩn: <span id="alchemy-target-range" style="color: #22c55e;">45°C - 63°C</span>)</span>
+                <div class="cauldron-controls-row">
+                  <div class="cauldron-temp-col">
+                    <div class="cauldron-temp-label">
+                      <span>Nhiệt Độ: <strong id="alchemy-temp-text">54°C</strong> (Khoảng chuẩn: <span id="alchemy-target-range" class="text-emerald">45°C - 63°C</span>)</span>
                     </div>
                     <div class="progress-bar-bg"><div id="alchemy-temp-bar" class="progress-bar-fill" style="width: 35%; background: #22c55e;"></div></div>
                   </div>
-                  <div style="display: flex; gap: 6px; flex-wrap: wrap;">
-                    <button id="btn-fire-martial" class="pixel-btn small-btn" style="background: rgba(239, 68, 68, 0.3); border-color: #ef4444; color: #fca5a5;">🔥 Vũ Hỏa (Tăng Nhiệt)</button>
-                    <button id="btn-fire-gentle" class="pixel-btn small-btn" style="background: rgba(2, 132, 199, 0.3); border-color: #38bdf8; color: #7dd3fc;">❄️ Văn Hỏa (Hạ Nhiệt)</button>
-                    <button id="btn-fire-steady" class="pixel-btn small-btn" style="background: rgba(22, 163, 74, 0.3); border-color: #22c55e; color: #86efac;">⚖️ Định Hỏa (Giữ Giữa)</button>
-                    <button id="btn-harvest-pill" class="pixel-btn small-btn primary-btn" style="font-weight: bold;">💎 Thu Đan / Ngưng Kết</button>
-                    <button id="btn-cancel-alchemy" class="pixel-btn small-btn" style="background: rgba(100, 116, 139, 0.3); border-color: #64748b; color: #cbd5e1;">❌ Đóng Lò</button>
+                  <div class="cauldron-btn-group">
+                    <button id="btn-fire-martial" type="button" class="pixel-btn small-btn btn-fire-martial">🔥 Vũ Hỏa (Tăng Nhiệt)</button>
+                    <button id="btn-fire-gentle" type="button" class="pixel-btn small-btn btn-fire-gentle">❄️ Văn Hỏa (Hạ Nhiệt)</button>
+                    <button id="btn-fire-steady" type="button" class="pixel-btn small-btn btn-fire-steady">⚖️ Định Hỏa (Giữ Giữa)</button>
+                    <button id="btn-harvest-pill" type="button" class="pixel-btn small-btn primary-btn btn-bold">💎 Thu Đan / Ngưng Kết</button>
+                    <button id="btn-cancel-alchemy" type="button" class="pixel-btn small-btn btn-fire-cancel">❌ Đóng Lò</button>
                   </div>
                 </div>
               </div>
 
-              <h4 style="margin: 16px 0 6px; color: var(--text-cyan);">🧪 Đan Phương — Luyện Đan</h4>
+              <h4 class="chamber-section-heading text-cyan">🧪 Đan Phương — Luyện Đan</h4>
               <div id="recipe-list" class="item-grid" style="margin-top: 8px;"></div>
-              <h4 style="margin: 18px 0 6px; color: #fb923c;">🔨 Khí Phổ — Luyện Khí (độc lập với luyện đan)</h4>
+              <h4 class="chamber-section-heading text-amber">🔨 Khí Phổ — Luyện Khí (độc lập với luyện đan)</h4>
               <div id="forge-recipe-list" class="item-grid" style="margin-top: 8px;"></div>
 
-              <div id="interactive-forge-panel" class="interactive-alchemy-panel hidden" style="margin-top: 14px; padding: 12px; background: rgba(30, 20, 15, 0.92); border: 2px solid #f97316; border-radius: 4px;">
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; flex-wrap: wrap; gap: 6px;">
-                  <span id="forge-recipe-title" style="font-weight: bold; color: #fb923c; font-size: 14px;">🔨 Đang Luyện Khí: ...</span>
-                  <span id="forge-quality-preview" style="font-weight: bold; color: #facc15; font-size: 13px;">Dự kiến: Tứ Phẩm</span>
-                  <span id="forge-mastery" style="font-size: 12px; color: #c084fc;">Thông thạo luyện khí: 1 phẩm</span>
+              <div id="interactive-forge-panel" class="interactive-alchemy-panel interactive-forge-panel hidden">
+                <div class="cauldron-status-header">
+                  <span id="forge-recipe-title" class="cauldron-title text-amber">🔨 Đang Luyện Khí: ...</span>
+                  <span id="forge-quality-preview" class="cauldron-preview text-gold">Dự kiến: Tứ Phẩm</span>
+                  <span id="forge-mastery" class="cauldron-mastery text-purple">Thông thạo luyện khí: 1 phẩm</span>
                 </div>
-                <div style="margin-bottom: 8px;">
-                  <div style="display: flex; justify-content: space-between; font-size: 11px; margin-bottom: 2px;"><span>Độ Ổn Định Khí Phôi:</span><span id="forge-purity-text">40%</span></div>
+                <div class="cauldron-meter-block">
+                  <div class="cauldron-meter-label"><span>Độ Ổn Định Khí Phôi:</span><span id="forge-purity-text">40%</span></div>
                   <div class="progress-bar-bg"><div id="forge-purity-bar" class="progress-bar-fill exp-fill" style="width: 40%;"></div></div>
                 </div>
-                <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;">
-                  <div style="flex: 1; min-width: 180px; font-size: 11px;">
-                    <div style="margin-bottom: 2px;">Nhiệt Độ: <strong id="forge-temp-text">57°C</strong> (Khoảng chuẩn: <span id="forge-target-range" style="color: #22c55e;">48°C - 66°C</span>)</div>
+                <div class="cauldron-controls-row">
+                  <div class="cauldron-temp-col">
+                    <div class="cauldron-temp-label">Nhiệt Độ: <strong id="forge-temp-text">57°C</strong> (Khoảng chuẩn: <span id="forge-target-range" class="text-emerald">48°C - 66°C</span>)</div>
                     <div class="progress-bar-bg"><div id="forge-temp-bar" class="progress-bar-fill" style="width: 35%; background: #f97316;"></div></div>
                   </div>
-                  <div style="display: flex; gap: 6px; flex-wrap: wrap;">
-                    <button id="btn-forge-martial" class="pixel-btn small-btn" style="background: rgba(239, 68, 68, 0.3); border-color: #ef4444; color: #fca5a5;">🔥 Luyện Hỏa</button>
-                    <button id="btn-forge-gentle" class="pixel-btn small-btn" style="background: rgba(2, 132, 199, 0.3); border-color: #38bdf8; color: #7dd3fc;">❄️ Hạ Nhiệt</button>
-                    <button id="btn-forge-steady" class="pixel-btn small-btn" style="background: rgba(22, 163, 74, 0.3); border-color: #22c55e; color: #86efac;">⚖️ Định Hỏa</button>
-                    <button id="btn-harvest-forge" class="pixel-btn small-btn primary-btn" style="font-weight: bold;">⚒️ Ngưng Khí</button>
-                    <button id="btn-cancel-forge" class="pixel-btn small-btn" style="background: rgba(100, 116, 139, 0.3); border-color: #64748b; color: #cbd5e1;">❌ Đóng Lò</button>
+                  <div class="cauldron-btn-group">
+                    <button id="btn-forge-martial" type="button" class="pixel-btn small-btn btn-fire-martial">🔥 Luyện Hỏa</button>
+                    <button id="btn-forge-gentle" type="button" class="pixel-btn small-btn btn-fire-gentle">❄️ Hạ Nhiệt</button>
+                    <button id="btn-forge-steady" type="button" class="pixel-btn small-btn btn-fire-steady">⚖️ Định Hỏa</button>
+                    <button id="btn-harvest-forge" type="button" class="pixel-btn small-btn primary-btn btn-bold">⚒️ Ngưng Khí</button>
+                    <button id="btn-cancel-forge" type="button" class="pixel-btn small-btn btn-fire-cancel">❌ Đóng Lò</button>
                   </div>
                 </div>
               </div>
@@ -559,37 +613,37 @@
         <!-- TAB 2: TIÊN GIỚI (BÍ CẢNH & TÔNG MÔN) -->
         <section id="tab-tiengioi" class="tab-pane">
           <div class="sub-tab-bar">
-            <button class="sub-tab-btn active" data-subtab="subtab-world">🧭 Bí Cảnh Khám Phá</button>
-            <button class="sub-tab-btn" data-subtab="subtab-open-world">🌍 Vạn Giới Tự Do</button>
-            <button class="sub-tab-btn" data-subtab="subtab-sect">🏯 Sơn Môn Tông Môn</button>
+            <button type="button" class="sub-tab-btn active" data-subtab="subtab-world">🧭 Bí Cảnh Khám Phá</button>
+            <button type="button" class="sub-tab-btn" data-subtab="subtab-open-world">🌍 Vạn Giới Tự Do</button>
+            <button type="button" class="sub-tab-btn" data-subtab="subtab-sect"><img src="assets/ui/icon_sect.png" class="pixel-icon-img stat-icon-md" alt="" aria-hidden="true">Sơn Môn Tông Môn</button>
           </div>
 
           <!-- Phân mục 1: Bí Cảnh -->
           <div id="subtab-world" class="sub-tab-content active">
             <div class="pixel-box">
               <h3>🗺️ Bản Đồ Bí Cảnh Cửu Châu</h3>
-              <p style="color: var(--text-dim); margin: 6px 0;">Lựa chọn vùng đất phù hợp với cảnh giới để du ngoạn lịch luyện, săn yêu thú thu thập thiên tài địa bảo hoặc gặp kỳ ngộ bất ngờ.</p>
-              <div class="input-row" style="margin-bottom: 12px;">
-                <label>Khu vực khám phá:</label>
+              <p class="chamber-subtitle">Lựa chọn vùng đất phù hợp với cảnh giới để du ngoạn lịch luyện, săn yêu thú thu thập thiên tài địa bảo hoặc gặp kỳ ngộ bất ngờ.</p>
+              <div class="input-row" style="margin: 10px 0 12px;">
+                <label for="select-region">Khu vực khám phá:</label>
                 <select id="select-region" class="pixel-input" style="max-width: 300px;"></select>
               </div>
               <div id="region-info" class="destiny-results" style="margin-bottom: 12px;"></div>
               <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-                <button id="btn-explore" class="pixel-btn primary-btn">🧭 Du Ngoạn Ngoại Vi</button>
-                <button id="btn-gather-resources" class="pixel-btn" style="border-color: #10b981; color: #6ee7b7; background: rgba(16, 185, 129, 0.15);">🌿 Hái Dược & Khai Khoáng</button>
-                <button id="btn-enter-dungeon" class="pixel-btn" style="border-color: #f59e0b; color: #fbbf24;">⚡ Tiến Vào Bí Cảnh Động Phủ (5 Tầng)</button>
+                <button id="btn-explore" type="button" class="pixel-btn primary-btn">🧭 Du Ngoạn Ngoại Vi</button>
+                <button id="btn-gather-resources" type="button" class="pixel-btn btn-outline-emerald">🌿 Hái Dược &amp; Khai Khoáng</button>
+                <button id="btn-enter-dungeon" type="button" class="pixel-btn btn-outline-amber">⚡ Tiến Vào Bí Cảnh Động Phủ (5 Tầng)</button>
               </div>
 
               <!-- Roguelike 5-Floor DAG Node Graph Container -->
-              <div id="dungeon-container" class="dungeon-container hidden" style="margin-top: 14px; padding: 12px; background: rgba(15, 23, 42, 0.95); border: 2px solid #f59e0b; border-radius: 4px;">
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 6px; flex-wrap: wrap; gap: 6px;">
+              <div id="dungeon-container" class="dungeon-container hidden">
+                <div class="dungeon-header-bar">
                   <div>
-                    <h4 id="dungeon-title" style="color: var(--text-gold); margin: 0;">🏯 Cổ Kiếm Bí Cảnh — Tầng 1/5</h4>
-                    <span id="dungeon-status-text" style="font-size: 11px; color: #94a3b8;">Chọn lối đi tiếp theo để tiến sâu vào bí cảnh...</span>
+                    <h4 id="dungeon-title" class="dungeon-title-heading">🏯 Cổ Kiếm Bí Cảnh — Tầng 1/5</h4>
+                    <span id="dungeon-status-text" class="dungeon-status-sub">Chọn lối đi tiếp theo để tiến sâu vào bí cảnh...</span>
                   </div>
-                  <button id="btn-dungeon-retreat" class="pixel-btn small-btn" style="border-color: #ef4444; color: #fca5a5;">💨 Rút Lui An Toàn</button>
+                  <button id="btn-dungeon-retreat" type="button" class="pixel-btn small-btn btn-outline-red">💨 Rút Lui An Toàn</button>
                 </div>
-                <div id="dungeon-node-map" class="dungeon-node-map" style="display: flex; flex-direction: column; gap: 12px;"></div>
+                <div id="dungeon-node-map" class="dungeon-node-map"></div>
               </div>
             </div>
           </div>
@@ -608,8 +662,8 @@
               <div id="world-cell-context-menu" class="world-cell-context-menu hidden" role="menu"></div>
               <div id="world-location-summary" class="world-location-summary"></div>
               <div class="world-action-row">
-                <button id="btn-world-explore" class="pixel-btn primary-btn">🧭 Khám Phá Khu Vực</button>
-                <button id="btn-world-build-residence" class="pixel-btn">🏠 Dựng Cư Trú</button>
+                <button id="btn-world-explore" type="button" class="pixel-btn primary-btn">🧭 Khám Phá Khu Vực</button>
+                <button id="btn-world-build-residence" type="button" class="pixel-btn">🏠 Dựng Cư Trú</button>
               </div>
             </div>
 
@@ -638,10 +692,10 @@
                   <label for="world-faction-motto">Tôn chỉ:</label>
                   <input id="world-faction-motto" class="pixel-input" maxlength="60" placeholder="Đồng tâm đồng đạo...">
                 </div>
-                <button id="btn-world-create-faction" class="pixel-btn primary-btn">🏯 Lập Thế Lực (1200 Linh Thạch + 2 Huyền Thiết)</button>
+                <button id="btn-world-create-faction" type="button" class="pixel-btn primary-btn">🏯 Lập Thế Lực (1200 Linh Thạch + 2 Huyền Thiết)</button>
               </div>
               <div id="world-faction-active" class="hidden">
-                <button id="btn-world-faction-upgrade" class="pixel-btn small-btn primary-btn">🏗️ Mở Rộng Thế Lực</button>
+                <button id="btn-world-faction-upgrade" type="button" class="pixel-btn small-btn primary-btn">🏗️ Mở Rộng Thế Lực</button>
               </div>
               <h5 class="world-section-label">Các thế lực có thể kết minh</h5>
               <div id="world-alliance-list" class="world-alliance-list"></div>
@@ -653,29 +707,29 @@
             <!-- Khi chưa gia nhập -->
             <div id="sect-no-join" class="pixel-box">
               <h3>🏯 Bái Nhập Sơn Môn Tông Môn</h3>
-              <p style="color: var(--text-dim); margin: 6px 0;">Gia nhập tông môn để nhận bổng lộc hàng năm, làm nhiệm vụ cống hiến và đổi các bí tịch tuyệt đỉnh tại Tàng Kinh Các.</p>
+              <p class="chamber-subtitle">Gia nhập tông môn để nhận bổng lộc hàng năm, làm nhiệm vụ cống hiến và đổi các bí tịch tuyệt đỉnh tại Tàng Kinh Các.</p>
               <div id="sect-options-list" class="cards-select-row" style="margin-top: 10px;"></div>
             </div>
 
             <!-- Khi đã gia nhập -->
             <div id="sect-joined" class="pixel-box hidden">
-              <div class="sect-header-card pixel-box" style="background: rgba(15, 23, 42, 0.75); margin-bottom: 12px; border-color: var(--border-gold);">
-                <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
+              <div class="sect-header-card pixel-box">
+                <div class="sect-header-top-row">
                   <div>
-                    <h3 id="sect-name-display" style="color: var(--text-gold); margin: 0; font-size: 1.25rem;">Tông Môn</h3>
-                    <div style="font-size: 0.85rem; color: var(--text-cyan);" id="sect-type-display">Chính Đạo Tông Môn</div>
+                    <h3 id="sect-name-display" class="sect-display-title text-gold">Tông Môn</h3>
+                    <div class="sect-display-sub text-cyan" id="sect-type-display">Chính Đạo Tông Môn</div>
                   </div>
-                  <button id="btn-sect-salary" class="pixel-btn btn-3d primary-btn small-btn">🎁 Lĩnh Bổng Lộc Hàng Năm</button>
+                  <button id="btn-sect-salary" type="button" class="pixel-btn btn-3d primary-btn small-btn">🎁 Lĩnh Bổng Lộc Hàng Năm</button>
                 </div>
 
-                <div class="sect-rank-progress-box" style="margin-top: 10px; padding-top: 8px; border-top: 1px dashed var(--border-inner);">
-                  <div style="display: flex; justify-content: space-between; align-items: center; font-size: 0.9rem; margin-bottom: 5px;">
-                    <div>Chức Vị Hiện Tại: <span id="sect-rank-display" class="badge-realm" style="font-size: 0.85rem; padding: 2px 8px;">Đệ Tử</span></div>
-                    <div>Cống Hiến Khả Dụng: <span id="sect-contrib-display" style="color: #38bdf8; font-weight: bold; font-size: 1rem;">0</span> <span style="font-size: 0.75rem; color: var(--text-dim);">(đổi bí kíp)</span></div>
+                <div class="sect-rank-progress-box">
+                  <div class="sect-rank-stats-row">
+                    <div>Chức Vị Hiện Tại: <span id="sect-rank-display" class="badge-realm">Đệ Tử</span></div>
+                    <div>Cống Hiến Khả Dụng: <span id="sect-contrib-display" class="sect-contrib-num">0</span> <span class="sect-contrib-note">(đổi bí kíp)</span></div>
                   </div>
-                  <div style="display: flex; justify-content: space-between; font-size: 0.8rem; color: var(--text-dim); margin-bottom: 3px;">
-                    <span>Tiến độ thăng chức: <span id="sect-rank-target" style="color: var(--text-gold);">Ngoại Môn Đệ Tử</span></span>
-                    <span id="sect-progress-text" style="color: var(--text-main);">0 / 100</span>
+                  <div class="sect-progress-labels">
+                    <span>Tiến độ thăng chức: <span id="sect-rank-target" class="text-gold">Ngoại Môn Đệ Tử</span></span>
+                    <span id="sect-progress-text">0 / 100</span>
                   </div>
                   <div class="progress-bar-bg" style="height: 10px;">
                     <div id="sect-rank-progress-fill" class="progress-bar-fill exp-fill" style="width: 0%;"></div>
@@ -684,16 +738,16 @@
               </div>
 
               <!-- Danh Sách Nhiệm Vụ Tông Môn -->
-              <h4 style="margin-top: 14px; margin-bottom: 8px; color: var(--text-gold); display: flex; align-items: center; justify-content: space-between;">
+              <h4 class="sect-sub-heading">
                 <span>📜 Nhiệm Vụ Tông Môn</span>
-                <span style="font-size: 0.75rem; color: var(--text-dim); font-weight: normal;">Làm nhiệm vụ nhận Cống Hiến & Linh Thạch</span>
+                <span class="sect-sub-hint">Làm nhiệm vụ nhận Cống Hiến &amp; Linh Thạch</span>
               </h4>
               <div id="sect-quest-list" class="sect-quest-grid"></div>
 
               <!-- Tàng Kinh Các -->
-              <h4 style="margin-top: 18px; margin-bottom: 8px; color: var(--text-gold); display: flex; align-items: center; justify-content: space-between;">
+              <h4 class="sect-sub-heading" style="margin-top: 18px;">
                 <span>📖 Tàng Kinh Các</span>
-                <span style="font-size: 0.75rem; color: var(--text-dim); font-weight: normal;">Đổi bí tịch tăng vĩnh viễn thuộc tính • Không bị hạ chức vị</span>
+                <span class="sect-sub-hint">Đổi bí tịch tăng vĩnh viễn thuộc tính • Không bị hạ chức vị</span>
               </h4>
               <div id="sect-manual-list" class="sect-manual-grid"></div>
             </div>
@@ -703,16 +757,16 @@
         <!-- TAB 3: BÁCH BẢO (TÚI ĐỒ & PHƯỜNG THỊ) -->
         <section id="tab-bachbao" class="tab-pane">
           <div class="sub-tab-bar">
-            <button class="sub-tab-btn active" data-subtab="subtab-inventory">🎒 Túi Càn Khôn & Trang Bị</button>
-            <button class="sub-tab-btn" data-subtab="subtab-compendium">📖 Vạn Vật Quyển</button>
-            <button class="sub-tab-btn" data-subtab="subtab-market">⚖️ Phường Thị Tiên Giới</button>
+            <button type="button" class="sub-tab-btn active" data-subtab="subtab-inventory">🎒 Túi Càn Khôn &amp; Trang Bị</button>
+            <button type="button" class="sub-tab-btn" data-subtab="subtab-compendium">📖 Vạn Vật Quyển</button>
+            <button type="button" class="sub-tab-btn" data-subtab="subtab-market">⚖️ Phường Thị Tiên Giới</button>
           </div>
 
           <!-- Phân mục 1: Túi Đồ & Trang Bị -->
           <div id="subtab-inventory" class="sub-tab-content active">
             <div class="pixel-box" style="margin-bottom: 10px;">
               <h4>Trang Bị Hiện Tại</h4>
-              <div style="display: flex; gap: 16px; margin-top: 6px; font-size: 12px; flex-wrap: wrap;">
+              <div class="inventory-equipped-row">
                 <div>🗡️ Vũ Khí: <strong id="equip-weapon" style="color: var(--text-gold);">Chưa có</strong></div>
                 <div>🛡️ Hộ Giáp: <strong id="equip-armor" style="color: var(--text-cyan);">Chưa có</strong></div>
                 <div>🔮 Pháp Bảo: <strong id="equip-artifact" style="color: var(--text-purple);">Chưa có</strong></div>
@@ -721,10 +775,10 @@
 
             <!-- Thanh lọc phân loại túi đồ -->
             <div class="inventory-filter-bar">
-              <button class="inv-filter-btn active" data-filter="all">Tất Cả</button>
-              <button class="inv-filter-btn" data-filter="usable">💊 Sử Dụng</button>
-              <button class="inv-filter-btn" data-filter="material">🌿 Nguyên Liệu</button>
-              <button class="inv-filter-btn" data-filter="equipment">⚔️ Trang Bị</button>
+              <button type="button" class="inv-filter-btn active" data-filter="all">Tất Cả</button>
+              <button type="button" class="inv-filter-btn" data-filter="usable">💊 Sử Dụng</button>
+              <button type="button" class="inv-filter-btn" data-filter="material">🌿 Nguyên Liệu</button>
+              <button type="button" class="inv-filter-btn" data-filter="equipment">⚔️ Trang Bị</button>
             </div>
 
             <div id="inventory-list" class="item-grid" style="margin-top: 10px;"></div>
@@ -733,20 +787,20 @@
           <!-- Phân mục 1.5: Vạn Vật Quyển (Item Codex) -->
           <div id="subtab-compendium" class="sub-tab-content">
             <div class="pixel-box">
-              <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
+              <div class="chamber-header-row">
                 <div>
-                  <h3 style="margin: 0; color: var(--text-gold);">📖 Vạn Vật Quyển & Chỉ Dẫn Thu Thập</h3>
-                  <p style="color: var(--text-dim); margin: 4px 0 0 0; font-size: 0.85rem;">Bách khoa toàn thư ghi chép toàn bộ đan dược, phù lục, linh thảo, linh khoáng và cách thức đoạt được.</p>
+                  <h3 class="text-gold">📖 Vạn Vật Quyển &amp; Chỉ Dẫn Thu Thập</h3>
+                  <p class="chamber-subtitle">Bách khoa toàn thư ghi chép toàn bộ đan dược, phù lục, linh thảo, linh khoáng và cách thức đoạt được.</p>
                 </div>
-                <div style="font-size: 0.9rem; color: var(--text-cyan);">Đã Thu Thập: <strong id="compendium-unlocked-count" style="color: #facc15;">0/0</strong></div>
+                <div class="compendium-count-pill">Đã Thu Thập: <strong id="compendium-unlocked-count" class="text-gold">0/0</strong></div>
               </div>
 
               <!-- Thanh lọc phân loại bách khoa -->
               <div class="inventory-filter-bar" style="margin-top: 10px;">
-                <button class="comp-filter-btn active" data-filter="all">Tất Cả</button>
-                <button class="comp-filter-btn" data-filter="usable">💊 Dược Đan & Phù Chú</button>
-                <button class="comp-filter-btn" data-filter="material">🌿 Linh Thảo & Khoáng Thạch</button>
-                <button class="comp-filter-btn" data-filter="equipment">⚔️ Pháp Bảo & Binh Khí</button>
+                <button type="button" class="comp-filter-btn active" data-filter="all">Tất Cả</button>
+                <button type="button" class="comp-filter-btn" data-filter="usable">💊 Dược Đan &amp; Phù Chú</button>
+                <button type="button" class="comp-filter-btn" data-filter="material">🌿 Linh Thảo &amp; Khoáng Thạch</button>
+                <button type="button" class="comp-filter-btn" data-filter="equipment">⚔️ Pháp Bảo &amp; Binh Khí</button>
               </div>
 
               <div id="compendium-list" class="compendium-grid" style="margin-top: 12px; max-height: 480px; overflow-y: auto;"></div>
@@ -756,9 +810,9 @@
           <!-- Phân mục 2: Phường Thị -->
           <div id="subtab-market" class="sub-tab-content">
             <div class="pixel-box">
-              <div style="display: flex; justify-content: space-between; align-items: center;">
+              <div class="chamber-header-row">
                 <h3>⚖️ Phường Thị Tiên Giới</h3>
-                <button id="btn-refresh-market" class="pixel-btn small-btn">🔄 Làm Mới (20 Linh Thạch)</button>
+                <button id="btn-refresh-market" type="button" class="pixel-btn small-btn">🔄 Làm Mới (20 Linh Thạch)</button>
               </div>
               <div id="market-item-list" class="item-grid" style="margin-top: 12px;"></div>
             </div>
@@ -776,20 +830,20 @@
         </section>
 
         <!-- TAB ĐẤU TRƯỜNG CHIẾN ĐẤU (CHỈ KÍCH HOẠT KHI VÀO TRẬN) -->
-        <section id="tab-combat" class="tab-pane">
+        <section id="tab-combat" class="tab-pane" aria-label="Đấu trường chiến đấu">
           <!-- Combat Command Bar (Header + Controls: Speed + Auto) -->
           <div class="combat-top-control-bar">
             <div class="combat-enemy-title">
-              <span class="combat-flame">⚔️</span>
+              <span class="combat-flame" aria-hidden="true">⚔️</span>
               <span>Giao Chiến: <strong id="combat-banner-monster" style="color: #facc15;">Yêu Thú</strong></span>
               <span id="combat-banner-enemy" style="display:none;"></span>
             </div>
-            <div id="combat-turn-indicator" class="combat-turn-pill waiting-turn">
+            <div id="combat-turn-indicator" class="combat-turn-pill waiting-turn" role="status" aria-live="polite">
               <span id="combat-turn-text">⏳ Vận hành khí thế...</span>
             </div>
             <div class="combat-controls-group">
-              <button id="btn-combat-speed" class="pixel-btn small-btn" title="Tăng tốc độ trận đấu (Phím S)">⚡ 1x</button>
-              <button id="btn-combat-auto" class="pixel-btn small-btn" title="Tự động chiến đấu (Phím A)">🤖 Tự Động: TẮT</button>
+              <button id="btn-combat-speed" type="button" class="pixel-btn small-btn" title="Tăng tốc độ trận đấu (Phím S)">⚡ 1x</button>
+              <button id="btn-combat-auto" type="button" class="pixel-btn small-btn" title="Tự động chiến đấu (Phím A)">🤖 Tự Động: TẮT</button>
             </div>
           </div>
 
@@ -824,7 +878,7 @@
 
             <!-- Cột Giữa: Chỉ Báo VS & Hiệp đấu -->
             <div class="combat-center-column">
-              <div class="combat-vs-badge">VS</div>
+              <div class="combat-vs-badge" aria-hidden="true">VS</div>
               <div id="combat-round-counter" class="combat-round-tag">Hiệp 1</div>
             </div>
 
@@ -853,7 +907,7 @@
                 <div id="combat-monster-rage-text" class="combat-bar-overlay-text">Nộ Khí: 0%</div>
               </div>
               <div id="combat-monster-intent" class="combat-intent-badge" style="margin-top: 4px; display: inline-block;">
-                <span class="intent-icon">🎯</span> <span class="intent-text">Chuẩn bị...</span>
+                <span class="intent-icon" aria-hidden="true">🎯</span> <span class="intent-text">Chuẩn bị...</span>
               </div>
               <div id="combat-monster-statuses" class="combat-status-row enemy-statuses"></div>
             </div>
@@ -864,43 +918,43 @@
 
           <!-- Bảng Nút Lựa Chọn Chiến Đấu Pixel 3D -->
           <div class="combat-actions-grid">
-            <button id="btn-combat-attack" class="pixel-btn btn-3d combat-btn-attack" disabled>
+            <button id="btn-combat-attack" type="button" class="pixel-btn btn-3d combat-btn-attack" title="Đánh Thường (Phím 1)" disabled>
               <span class="combat-key-badge">1</span>
               <span>🗡️ Đánh Thường</span>
             </button>
-            <button id="btn-combat-skill" class="pixel-btn btn-3d primary-btn combat-btn-skill" disabled>
+            <button id="btn-combat-skill" type="button" class="pixel-btn btn-3d primary-btn combat-btn-skill" title="Tuyệt Kỹ Ô 1 (Phím 2)" disabled>
               <span class="combat-key-badge">2</span>
               <span id="combat-skill-label">⚡ Tuyệt Kỹ</span>
             </button>
-            <button id="btn-combat-skill2" class="pixel-btn btn-3d combat-btn-skill2" disabled>
+            <button id="btn-combat-skill2" type="button" class="pixel-btn btn-3d combat-btn-skill2" title="Tuyệt Kỹ Ô 2 (Phím E)" disabled>
               <span class="combat-key-badge">E</span>
               <span id="combat-skill2-label">🔥 Tuyệt Kỹ 2</span>
             </button>
-            <button id="btn-combat-artifact" class="pixel-btn btn-3d combat-btn-artifact" disabled>
+            <button id="btn-combat-artifact" type="button" class="pixel-btn btn-3d combat-btn-artifact" title="Tế Pháp Bảo (Phím 3)" disabled>
               <span class="combat-key-badge">3</span>
               <span id="combat-artifact-label">🛡️ Pháp Bảo</span>
             </button>
-            <button id="btn-combat-pill" class="pixel-btn btn-3d combat-btn-pill" disabled>
+            <button id="btn-combat-pill" type="button" class="pixel-btn btn-3d combat-btn-pill" title="Dùng Đan Dược (Phím 4)" disabled>
               <span class="combat-key-badge">4</span>
               <span id="combat-pill-label">🧪 Nuốt Đan</span>
             </button>
-            <button id="btn-combat-talisman" class="pixel-btn btn-3d combat-btn-talisman" disabled>
+            <button id="btn-combat-talisman" type="button" class="pixel-btn btn-3d combat-btn-talisman" title="Dùng Phù Lục (Phím T)" disabled>
               <span class="combat-key-badge">T</span>
               <span id="combat-talisman-label">📜 Phù Lục</span>
             </button>
-            <button id="btn-combat-flee" class="pixel-btn btn-3d combat-btn-flee" disabled>
+            <button id="btn-combat-flee" type="button" class="pixel-btn btn-3d combat-btn-flee" title="Đào Thoát (Phím 5)" disabled>
               <span class="combat-key-badge">5</span>
               <span>💨 Đào Thoát</span>
             </button>
           </div>
 
           <!-- Popup Kết Quả Trận Đấu -->
-          <div id="combat-result-overlay" class="combat-result-overlay hidden">
+          <div id="combat-result-overlay" class="combat-result-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="combat-result-title">
             <div class="combat-result-box">
-              <div id="victory-sunburst-backdrop" class="victory-sunburst-bg hidden"></div>
+              <div id="victory-sunburst-backdrop" class="victory-sunburst-bg hidden" aria-hidden="true"></div>
               <div id="combat-result-title" class="combat-result-title">🎉 ĐẠI THẮNG QUANG VINH!</div>
               <div id="combat-result-body" class="combat-result-body"></div>
-              <button id="btn-combat-close-result" class="pixel-btn primary-btn btn-3d" style="margin-top: 12px; width: 100%;">🎁 Nhận Thưởng & Tiếp Tục Tiên Đồ ➔</button>
+              <button id="btn-combat-close-result" type="button" class="pixel-btn primary-btn btn-3d" style="margin-top: 12px; width: 100%;">🎁 Nhận Thưởng &amp; Tiếp Tục Tiên Đồ ➔</button>
             </div>
           </div>
         </section>
@@ -912,27 +966,27 @@
     <div id="log-drawer-backdrop" class="log-drawer-backdrop"></div>
 
     <!-- CỘT PHẢI: THIÊN CƠ LỤC (DRAWER / COLLAPSIBLE PANEL) -->
-    <aside id="right-log-panel" class="right-panel xianxia-panel">
-      <div class="panel-ornament-tl"></div>
-      <div class="panel-ornament-tr"></div>
-      <div class="panel-ornament-bl"></div>
-      <div class="panel-ornament-br"></div>
+    <aside id="right-log-panel" class="right-panel xianxia-panel" aria-label="Nhật ký Thiên Cơ Lục">
+      <div class="panel-ornament-tl" aria-hidden="true"></div>
+      <div class="panel-ornament-tr" aria-hidden="true"></div>
+      <div class="panel-ornament-bl" aria-hidden="true"></div>
+      <div class="panel-ornament-br" aria-hidden="true"></div>
       <div class="log-header">
         <div class="log-header-title">
-          <span class="log-icon">📜</span>
+          <span class="log-icon" aria-hidden="true">📜</span>
           <span>THIÊN CƠ LỤC</span>
         </div>
         <div style="display: flex; gap: 6px; align-items: center;">
-          <button id="btn-pin-log" class="pixel-btn small-btn" title="Ghim/Tháo ghim bảng">📌 Ghim</button>
-          <button id="btn-clear-log" class="pixel-btn small-btn" title="Xóa toàn bộ nhật ký">🗑️ Xóa</button>
-          <button id="btn-close-log" class="pixel-btn small-btn primary-btn" title="Đóng bảng nhật ký (Phím ESC hoặc L)">✕</button>
+          <button id="btn-pin-log" type="button" class="pixel-btn small-btn" title="Ghim/Tháo ghim bảng">📌 Ghim</button>
+          <button id="btn-clear-log" type="button" class="pixel-btn small-btn" title="Xóa toàn bộ nhật ký">🗑️ Xóa</button>
+          <button id="btn-close-log" type="button" class="pixel-btn small-btn primary-btn" aria-label="Đóng Thiên Cơ Lục" title="Đóng bảng nhật ký (Phím ESC hoặc L)">✕</button>
         </div>
       </div>
-      <div id="log-messages" class="log-messages"></div>
+      <div id="log-messages" class="log-messages" role="log" aria-live="polite"></div>
     </aside>
 
     <!-- Nút Tab Nổi Bên Cạnh Phải Màn Hình -->
-    <button id="btn-floating-log" class="floating-log-tab" title="Mở Thiên Cơ Lục (Phím L)">
+    <button id="btn-floating-log" type="button" class="floating-log-tab" title="Mở Thiên Cơ Lục (Phím L)">
       <span>📜 Thiên Cơ Lục</span>
       <span id="floating-unread-badge" class="badge-unread hidden">0</span>
     </button>
@@ -940,30 +994,30 @@
   </div>
 
   <!-- ================= MODAL: THIÊN MỆNH LUÂN HỒI (KHỞI TẠO NHÂN VẬT) ================= -->
-  <div id="creation-modal" class="modal-overlay">
-    <div class="modal-window">
+  <div id="creation-modal" class="modal-overlay hidden">
+    <div class="modal-window creation-window">
       <div class="modal-header">
         ☸️ THIÊN MỆNH LUÂN HỒI: TÁI TẠO TIÊN THÂN
       </div>
       <div class="modal-body">
 
-        <!-- BƯỚC 1: NHẬP ĐẠO HIỆU & QUAY THIÊN MỆNH (DUY NHẤT 1 LẦN) -->
+        <!-- BƯỚC 1: NHẬP ĐẠO HIỆU & XEM THỬ THIÊN MỆNH -->
         <div class="creation-step">
-          <div class="step-title">Bước 1: Nhập Đạo Hiệu & Quay Thiên Mệnh</div>
+          <div class="step-title">Bước 1: Nhập Đạo Hiệu & Xem Thử Vận Mệnh</div>
           <div class="destiny-input-box">
             <div class="input-row">
               <label for="input-dao-hieu">Đạo Hiệu Nhân Vật:</label>
-              <input id="input-dao-hieu" type="text" class="pixel-input" placeholder="Nhập đạo hiệu..." value="Hàn Lập">
+              <input id="input-dao-hieu" type="text" class="pixel-input" maxlength="40" placeholder="Nhập đạo hiệu..." value="Hàn Lập">
             </div>
-            <button id="btn-roll-destiny" class="pixel-btn primary-btn btn-pulse btn-roll-destiny">
-              🎲 Quay Thiên Mệnh (Linh Căn & Thể Chất)
+            <button id="btn-roll-destiny" type="button" class="pixel-btn primary-btn btn-roll-destiny">
+              🎲 Thử Vận Mệnh Xem Trước
             </button>
           </div>
-          <!-- Kết quả quay -->
+          <!-- Kết quả quay xem trước -->
           <div id="destiny-result-box" class="destiny-results hidden">
             <div>Linh Căn: <strong id="roll-root" style="color: var(--text-cyan);">...</strong></div>
             <div>Thể Chất: <strong id="roll-physique" style="color: var(--text-purple);">...</strong></div>
-            <div>Ngộ Tính: <strong id="roll-comp" style="color: var(--text-green);">...</strong></div>
+            <div>Ngộ Tính: <strong id="roll-comp" style="color: var(--text-emerald);">...</strong></div>
           </div>
         </div>
 
@@ -975,25 +1029,25 @@
 
         <!-- BƯỚC 3: TỰ TẠO HỆ THỐNG KIM THỦ CHỈ -->
         <div class="creation-step">
-          <div class="step-title">Bước 3: Tự Tạo Hệ Thống "Kim Thủ Chỉ" (Custom Cheat System)</div>
+          <div class="step-title">Bước 3: Tự Tạo Hệ Thống "Kim Thủ Chỉ"</div>
           <div class="input-row">
             <label for="input-cheat-name">Tên Hệ Thống:</label>
-            <input id="input-cheat-name" type="text" class="pixel-input" placeholder="Tự đặt tên hệ thống..." value="Hệ Thống Vạn Đạo Đánh Dấu">
+            <input id="input-cheat-name" type="text" class="pixel-input" maxlength="40" placeholder="Tự đặt tên hệ thống..." value="Hệ Thống Vạn Đạo Đánh Dấu">
           </div>
-          <div style="font-size: 12px; color: var(--text-gold); margin-top: 6px;">Chọn 1 Cơ Chế Cốt Lõi:</div>
+          <div class="creation-sublabel text-gold">Chọn 1 Cơ Chế Cốt Lõi:</div>
           <div id="cheat-cores-container" class="cards-select-row"></div>
 
-          <div style="font-size: 12px; color: var(--text-purple); margin-top: 6px;">Chọn 1 Đặc Quyền Phụ:</div>
+          <div class="creation-sublabel text-purple">Chọn 1 Đặc Quyền Phụ:</div>
           <div id="cheat-perks-container" class="cards-select-row"></div>
         </div>
 
       </div>
       <div class="modal-footer creation-footer">
-        <button id="btn-start-game" class="pixel-btn primary-btn btn-pulse btn-3d btn-start-game">
+        <button id="btn-start-game" type="button" class="pixel-btn primary-btn btn-pulse btn-3d btn-start-game">
           🚀 TẠO NHÂN VẬT & BƯỚC VÀO TIÊN ĐỒ
         </button>
         <div id="creation-guide-hint" class="creation-guide-hint">
-          ✨ Bạn có thể chọn con đường và bấm nút trên để bắt đầu tu tiên ngay!
+          ✨ Thiên Mệnh (Linh Căn, Thể Chất, Ngộ Tính) sẽ được máy chủ ấn định công bằng khi tạo nhân vật!
         </div>
       </div>
     </div>
@@ -1149,17 +1203,17 @@
         </div>
       </div>
       <div class="modal-footer confirm-footer">
-        <button id="btn-confirm-yes" class="pixel-btn btn-danger btn-3d">Quyết Định Thực Hiện</button>
-        <button id="btn-confirm-no" class="pixel-btn primary-btn btn-3d">Hủy Bỏ / Quay Lại</button>
+        <button id="btn-confirm-yes" type="button" class="pixel-btn btn-danger btn-3d">Quyết Định Thực Hiện</button>
+        <button id="btn-confirm-no" type="button" class="pixel-btn primary-btn btn-3d">Hủy Bỏ / Quay Lại</button>
       </div>
     </div>
   </div>
 
   <!-- ================= MODAL: THIÊN THƯ THÔNG BÁO ================= -->
-  <div id="custom-alert-modal" class="modal-overlay hidden">
+  <div id="custom-alert-modal" class="modal-overlay hidden" role="alertdialog" aria-modal="true" aria-labelledby="alert-modal-title">
     <div class="modal-window alert-modal-window">
       <div id="alert-modal-header" class="modal-header alert-header">
-        <span>📜 THIÊN THƯ THÔNG BÁO</span>
+        <span id="alert-modal-title">📜 THIÊN THƯ THÔNG BÁO</span>
       </div>
       <div class="modal-body alert-body">
         <div id="alert-message-text" class="alert-message">
@@ -1167,7 +1221,7 @@
         </div>
       </div>
       <div class="modal-footer alert-footer" style="justify-content: center;">
-        <button id="btn-alert-ok" class="pixel-btn primary-btn btn-3d" style="min-width: 140px;">Đã Rõ (Enter)</button>
+        <button id="btn-alert-ok" type="button" class="pixel-btn primary-btn btn-3d" style="min-width: 140px;">Đã Rõ (Enter)</button>
       </div>
     </div>
   </div>
@@ -1177,15 +1231,15 @@
     <div class="modal-window auth-window" role="dialog" aria-modal="true" aria-labelledby="auth-title">
       <div class="modal-header auth-modal-header">
         <span id="auth-title">☯️ TÀI KHOẢN ĐẠO HỮU</span>
-        <button id="btn-auth-close" class="modal-close-btn" type="button" title="Đóng">&times;</button>
+        <button id="btn-auth-close" class="modal-close-btn" type="button" aria-label="Đóng bảng tài khoản" title="Đóng">&times;</button>
       </div>
 
       <div id="auth-logged-out" class="auth-content">
-        <div class="auth-intro">Đăng nhập để bảo vệ nhân vật và sử dụng tài khoản trên nhiều thiết bị.</div>
+        <div class="auth-intro">Đăng nhập để bảo vệ căn cơ nhân vật trên máy chủ và tiếp tục hành trình tiên đồ từ mọi thiết bị.</div>
 
         <div class="auth-mode-tabs" role="tablist" aria-label="Chế độ tài khoản">
-          <button id="btn-auth-signin-mode" class="auth-mode-btn active" type="button">Đăng nhập</button>
-          <button id="btn-auth-signup-mode" class="auth-mode-btn" type="button">Đăng ký</button>
+          <button id="btn-auth-signin-mode" class="auth-mode-btn active" type="button" role="tab" aria-selected="true">Đăng nhập</button>
+          <button id="btn-auth-signup-mode" class="auth-mode-btn" type="button" role="tab" aria-selected="false">Đăng ký</button>
         </div>
 
         <form id="auth-form" class="auth-form">
@@ -1201,8 +1255,49 @@
             <span>Mật khẩu</span>
             <input id="auth-password" type="password" autocomplete="current-password" minlength="8" required placeholder="Ít nhất 8 ký tự">
           </label>
+          <div id="auth-forgot-link-row" class="auth-forgot-row">
+            <button id="btn-auth-forgot-mode" class="auth-text-link" type="button">Quên mật khẩu?</button>
+          </div>
           <button id="btn-auth-submit" class="pixel-btn primary-btn auth-submit-btn" type="submit">Đăng nhập</button>
         </form>
+
+        <div id="auth-forgot-section" class="auth-forgot-section hidden">
+          <div class="auth-forgot-header">
+            <span class="auth-forgot-title">🔑 KHÔI PHỤC MẬT KHẨU</span>
+            <button id="btn-auth-back-signin" class="auth-back-link" type="button">← Quay lại Đăng nhập</button>
+          </div>
+
+          <form id="auth-forgot-email-form" class="auth-forgot-form">
+            <div class="auth-forgot-help">Nhập email đã đăng ký để nhận mã xác minh OTP đặt lại mật khẩu mới.</div>
+            <label class="auth-field">
+              <span>Email tài khoản</span>
+              <input id="auth-forgot-email" type="email" autocomplete="email" required placeholder="dao-huu@example.com">
+            </label>
+            <button id="btn-auth-send-reset-otp" class="pixel-btn primary-btn auth-submit-btn" type="submit">📩 Gửi mã OTP khôi phục</button>
+            <button id="btn-auth-have-otp" class="auth-back-link auth-have-otp-btn" type="button">Đã có sẵn mã OTP? Nhập ngay →</button>
+          </form>
+
+          <form id="auth-forgot-reset-form" class="auth-forgot-form hidden">
+            <div id="auth-forgot-sent-note" class="auth-forgot-help">Nhập mã OTP trong email (kiểm tra cả mục Thư rác/Spam) và đặt mật khẩu mới.</div>
+            <label class="auth-field">
+              <span>Mã xác minh (OTP)</span>
+              <input id="auth-reset-otp" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="10" required placeholder="Ví dụ: 123456">
+            </label>
+            <label class="auth-field">
+              <span>Mật khẩu mới</span>
+              <input id="auth-reset-password" type="password" autocomplete="new-password" minlength="8" required placeholder="Ít nhất 8 ký tự">
+            </label>
+            <label class="auth-field">
+              <span>Xác nhận mật khẩu mới</span>
+              <input id="auth-reset-password-confirm" type="password" autocomplete="new-password" minlength="8" required placeholder="Nhập lại mật khẩu mới">
+            </label>
+            <button id="btn-auth-reset-submit" class="pixel-btn primary-btn auth-submit-btn" type="submit">🔓 Xác nhận đổi mật khẩu</button>
+            <div class="auth-resend-row">
+              <button id="btn-auth-change-reset-email" class="auth-back-link" type="button">← Đổi email</button>
+              <button id="btn-auth-resend-reset-otp" class="auth-text-link" type="button">Gửi lại mã OTP</button>
+            </div>
+          </form>
+        </div>
 
         <div id="auth-verify-section" class="auth-verify-section hidden">
           <div class="auth-verify-title">📨 XÁC MINH EMAIL</div>
@@ -1214,12 +1309,12 @@
         </div>
 
         <div id="auth-status" class="auth-status" role="status" aria-live="polite"></div>
-        <div class="auth-note">Mật khẩu được xử lý bởi Neon Auth, không lưu trong game.js.</div>
+        <div class="auth-note">Phiên đăng nhập &amp; dữ liệu nhân vật được xác thực bảo mật qua máy chủ Neon Auth.</div>
       </div>
 
       <div id="auth-logged-in" class="auth-content hidden">
         <div class="auth-user-card">
-          <div class="auth-user-icon">✨</div>
+          <div class="auth-user-icon" aria-hidden="true">✨</div>
           <div>
             <div class="auth-user-label">Đã đăng nhập</div>
             <div id="auth-user-name" class="auth-user-name">Đạo hữu</div>
@@ -1228,6 +1323,26 @@
         </div>
         <div id="auth-session-status" class="auth-status success" role="status"></div>
         <button id="btn-auth-signout" class="pixel-btn btn-danger auth-submit-btn" type="button">Đăng xuất</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= MODAL: LỘ ĐỒ CẢNH GIỚI & LINH CĂN PNTT ================= -->
+  <div id="realm-roadmap-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="roadmap-modal-title">
+    <div class="modal-window roadmap-modal-window">
+      <div class="modal-header">
+        <span id="roadmap-modal-title">🌌 HỆ THỐNG CẢNH GIỚI &amp; LINH CĂN PHÀM NHÂN TU TIÊN</span>
+        <button id="btn-close-roadmap-x" class="modal-close-btn" type="button" aria-label="Đóng bảng cảnh giới">&times;</button>
+      </div>
+      <div class="modal-body roadmap-modal-body">
+        <div id="roadmap-current-banner" class="roadmap-current-banner"></div>
+        <div class="roadmap-section-title">⛰️ 14 Đại Cảnh Giới (Nhân Giới → Linh Giới → Tiên Giới)</div>
+        <div id="realm-roadmap-list" class="realm-roadmap-list"></div>
+        <div class="roadmap-section-title" style="margin-top: 14px;">🔮 Phân Loại Linh Căn Tiên Đạo</div>
+        <div id="root-tiers-guide" class="root-tiers-guide"></div>
+      </div>
+      <div class="modal-footer" style="justify-content: center;">
+        <button id="btn-close-roadmap" type="button" class="pixel-btn primary-btn btn-3d">Đóng (ESC)</button>
       </div>
     </div>
   </div>
@@ -1242,7 +1357,7 @@
       || hName.endsWith('.local');
     window.NEON_AUTH_URL = isLocalHost
       ? `${window.location.origin}/neondb/auth`
-      : 'https://ep-quiet-frost-b3acpcrp.neonauth.c-4.ap-southeast-1.aws.neon.tech/neondb/auth';
+      : `${window.location.origin}/api/neon-auth`;
   </script>
   <script src="debug.js"></script>
   <script src="auth.js"></script>

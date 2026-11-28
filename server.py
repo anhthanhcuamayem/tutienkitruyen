@@ -19,6 +19,7 @@ import time
 import os
 import sys
 import mimetypes
+import re
 import urllib.request
 import urllib.error
 from urllib.parse import urlparse, parse_qs
@@ -168,10 +169,10 @@ class TuTienHandler(http.server.SimpleHTTPRequestHandler):
     def proxy_to_neon(self, path, body_bytes=None):
         neon_base = CONFIG['NEON_AUTH_URL'].rstrip('/')
         subpath = path
-        if path.startswith('/neondb/auth/'):
-            subpath = path[len('/neondb/auth/'):]
-        elif path.startswith('/neondb/auth'):
-            subpath = path[len('/neondb/auth'):]
+        for prefix in ('/neondb/auth/', '/neondb/auth', '/api/neon-auth/', '/api/neon-auth'):
+            if subpath.startswith(prefix):
+                subpath = subpath[len(prefix):]
+                break
 
         target_url = f"{neon_base}/{subpath.lstrip('/')}"
         parsed = urlparse(self.path)
@@ -186,8 +187,7 @@ class TuTienHandler(http.server.SimpleHTTPRequestHandler):
 
         # Lấy Origin của client hoặc fallback về http://localhost:8080
         client_origin = self.headers.get('Origin', '')
-        # Neon Auth chỉ whitelist domain 'http://localhost:8080' hoặc domain Vercel.
-        # Nếu client dùng 127.0.0.1 hoặc null, chuẩn hóa về http://localhost:8080 để không bị lỗi INVALID_ORIGIN.
+        # Neon Auth whitelist domain 'http://localhost:8080' hoặc domain Vercel.
         trusted_origin = 'http://localhost:8080'
         if 'vercel.app' in client_origin:
             trusted_origin = client_origin
@@ -208,8 +208,15 @@ class TuTienHandler(http.server.SimpleHTTPRequestHandler):
                 self.send_response(resp.status)
                 for hk, hv in resp.headers.items():
                     hl = hk.lower()
-                    if hl not in ('transfer-encoding', 'content-length', 'access-control-allow-origin', 'access-control-allow-credentials'):
+                    if hl not in ('transfer-encoding', 'content-length', 'access-control-allow-origin', 'access-control-allow-credentials', 'set-cookie'):
                         self.send_header(hk, hv)
+                for cookie in resp.headers.get_all('Set-Cookie', []):
+                    cookie = re.sub(r';\s*Domain=[^;]+', '', cookie, flags=re.I)
+                    if re.search(r';\s*Path=', cookie, flags=re.I):
+                        cookie = re.sub(r';\s*Path=[^;]+', '; Path=/', cookie, flags=re.I)
+                    else:
+                        cookie += '; Path=/'
+                    self.send_header('Set-Cookie', cookie)
                 self.end_headers()
                 self.wfile.write(resp_data)
         except urllib.error.HTTPError as e:
@@ -217,8 +224,15 @@ class TuTienHandler(http.server.SimpleHTTPRequestHandler):
             self.send_response(e.code)
             for hk, hv in e.headers.items():
                 hl = hk.lower()
-                if hl not in ('transfer-encoding', 'content-length', 'access-control-allow-origin', 'access-control-allow-credentials'):
+                if hl not in ('transfer-encoding', 'content-length', 'access-control-allow-origin', 'access-control-allow-credentials', 'set-cookie'):
                     self.send_header(hk, hv)
+            for cookie in e.headers.get_all('Set-Cookie', []):
+                cookie = re.sub(r';\s*Domain=[^;]+', '', cookie, flags=re.I)
+                if re.search(r';\s*Path=', cookie, flags=re.I):
+                    cookie = re.sub(r';\s*Path=[^;]+', '; Path=/', cookie, flags=re.I)
+                else:
+                    cookie += '; Path=/'
+                self.send_header('Set-Cookie', cookie)
             self.end_headers()
             self.wfile.write(err_data)
         except Exception as e:
@@ -231,6 +245,16 @@ class TuTienHandler(http.server.SimpleHTTPRequestHandler):
         parsed = urlparse(self.path)
         path = parsed.path.rstrip('/')
 
+        if path == '/api/game':
+            from game_backend import handle_game_request
+            status, payload = handle_game_request('GET', self.headers)
+            self.send_json(status, payload)
+            return
+
+        if path in ('/api/load', '/api/game/load'):
+            self.send_json(410, {'error': 'Client-supplied save snapshots are disabled; use the authoritative game command API.'})
+            return
+
         # API Trả Về Cấu Hình Từ .env Cho Client
         if path == '/api/config':
             self.send_json(200, {
@@ -240,8 +264,8 @@ class TuTienHandler(http.server.SimpleHTTPRequestHandler):
             })
             return
 
-        # API Auth: Get Session
-        if path in ('/neondb/auth/get-session', '/api/auth/get-session'):
+        # API Auth: Tất cả các route /neondb/auth và /api/neon-auth
+        if path.startswith('/neondb/auth') or path.startswith('/api/neon-auth') or path in ('/api/auth/get-session',):
             if CONFIG.get('AUTH_MODE') == 'proxy':
                 self.proxy_to_neon(path)
                 return
@@ -255,27 +279,6 @@ class TuTienHandler(http.server.SimpleHTTPRequestHandler):
                 self.send_json(200, None)
             return
 
-        # API Tải Dữ Liệu Game (Load Save)
-        if path in ('/api/load', '/api/game/load'):
-            user = get_current_user_from_headers(self.headers)
-            user_id = user['id'] if user else 'guest_default'
-
-            conn = sqlite3.connect(DB_FILE)
-            c = conn.cursor()
-            c.execute('SELECT save_data, updated_at FROM game_saves WHERE user_id = ?', (user_id,))
-            row = c.fetchone()
-            conn.close()
-
-            if row:
-                try:
-                    save_obj = json.loads(row[0])
-                    self.send_json(200, {'success': True, 'saveData': save_obj, 'updatedAt': row[1]})
-                except Exception:
-                    self.send_json(200, {'success': True, 'saveData': row[0], 'updatedAt': row[1]})
-            else:
-                self.send_json(404, {'error': 'Chưa có bản lưu game trên máy chủ.'})
-            return
-
         # Phục vụ file tĩnh
         super().do_GET()
 
@@ -283,8 +286,19 @@ class TuTienHandler(http.server.SimpleHTTPRequestHandler):
         parsed = urlparse(self.path)
         path = parsed.path.rstrip('/')
 
+        if path == '/api/game':
+            from game_backend import handle_game_request
+            body = self.read_json_body()
+            status, payload = handle_game_request('POST', self.headers, body)
+            self.send_json(status, payload)
+            return
+
+        if path in ('/api/save', '/api/game/save'):
+            self.send_json(410, {'error': 'Client-supplied save snapshots are disabled; use the authoritative game command API.'})
+            return
+
         # Nếu là các endpoint của Auth và đang ở chế độ PROXY: Forward lên Neon Auth thật từ .env
-        if path.startswith('/neondb/auth'):
+        if path.startswith('/neondb/auth') or path.startswith('/api/neon-auth'):
             if CONFIG.get('AUTH_MODE') == 'proxy':
                 body_bytes = self.read_body()
                 self.proxy_to_neon(path, body_bytes)
@@ -384,35 +398,78 @@ class TuTienHandler(http.server.SimpleHTTPRequestHandler):
             self.send_json(200, {'success': True, 'message': 'Xác minh thành công.'})
             return
 
-        # 5. API: Lưu Dữ Liệu Game (Save Game)
-        if path in ('/api/save', '/api/game/save'):
-            user = get_current_user_from_headers(self.headers)
-            user_id = user['id'] if user else 'guest_default'
-
-            save_data = body.get('saveData') or body
-            if not save_data:
-                self.send_json(400, {'error': 'Dữ liệu lưu game rỗng.'})
+        # 5. API (Mock): Gửi OTP Quên Mật Khẩu
+        if path in (
+            '/neondb/auth/email-otp/request-password-reset',
+            '/neondb/auth/forget-password/email-otp',
+            '/api/neon-auth/email-otp/request-password-reset',
+            '/api/neon-auth/forget-password/email-otp'
+        ):
+            email = str(body.get('email', '')).strip().lower()
+            if not email or '@' not in email:
+                self.send_json(400, {'message': 'Vui lòng nhập email hợp lệ.', 'code': 'VALIDATION_ERROR'})
                 return
-
-            save_data_str = json.dumps(save_data) if isinstance(save_data, (dict, list)) else str(save_data)
-
             conn = sqlite3.connect(DB_FILE)
             c = conn.cursor()
             c.execute('''
-                INSERT INTO game_saves (user_id, save_data, updated_at) 
-                VALUES (?, ?, CURRENT_TIMESTAMP)
-                ON CONFLICT(user_id) DO UPDATE SET 
-                    save_data = excluded.save_data,
-                    updated_at = CURRENT_TIMESTAMP
-            ''', (user_id, save_data_str))
+                CREATE TABLE IF NOT EXISTS password_reset_otps (
+                    email TEXT PRIMARY KEY,
+                    otp TEXT NOT NULL,
+                    expires_at REAL NOT NULL
+                )
+            ''')
+            c.execute('SELECT id FROM users WHERE email = ?', (email,))
+            user_row = c.fetchone()
+            if user_row:
+                otp = f"{(uuid.uuid4().int % 900000) + 100000}"
+                c.execute(
+                    'INSERT OR REPLACE INTO password_reset_otps (email, otp, expires_at) VALUES (?, ?, ?)',
+                    (email, otp, time.time() + 600)
+                )
+                print(f"[MOCK AUTH] Mã OTP đặt lại mật khẩu cho {email}: {otp}")
             conn.commit()
             conn.close()
+            self.send_json(200, {'success': True})
+            return
 
-            self.send_json(200, {
-                'success': True,
-                'message': 'Đã lưu tiến trình tu tiên lên máy chủ cục bộ thành công!',
-                'timestamp': time.time()
-            })
+        # 6. API (Mock): Đặt lại Mật Khẩu bằng OTP
+        if path in ('/neondb/auth/email-otp/reset-password', '/api/neon-auth/email-otp/reset-password'):
+            email = str(body.get('email', '')).strip().lower()
+            otp = str(body.get('otp', '')).strip()
+            new_password = str(body.get('password', ''))
+            if not email or not otp or not new_password:
+                self.send_json(400, {'message': 'Vui lòng nhập đầy đủ email, mã OTP và mật khẩu mới.', 'code': 'VALIDATION_ERROR'})
+                return
+            if len(new_password) < 8:
+                self.send_json(400, {'message': 'Mật khẩu mới cần ít nhất 8 ký tự.', 'code': 'PASSWORD_TOO_SHORT'})
+                return
+            conn = sqlite3.connect(DB_FILE)
+            c = conn.cursor()
+            c.execute('''
+                CREATE TABLE IF NOT EXISTS password_reset_otps (
+                    email TEXT PRIMARY KEY,
+                    otp TEXT NOT NULL,
+                    expires_at REAL NOT NULL
+                )
+            ''')
+            c.execute('SELECT otp, expires_at FROM password_reset_otps WHERE email = ?', (email,))
+            otp_row = c.fetchone()
+            if not otp_row or otp_row[0] != otp or time.time() > otp_row[1]:
+                conn.close()
+                self.send_json(400, {'message': 'Mã OTP không chính xác hoặc đã hết hạn.', 'code': 'INVALID_OTP'})
+                return
+            c.execute('SELECT id FROM users WHERE email = ?', (email,))
+            user_row = c.fetchone()
+            if not user_row:
+                conn.close()
+                self.send_json(400, {'message': 'Không tìm thấy tài khoản.', 'code': 'USER_NOT_FOUND'})
+                return
+            c.execute('UPDATE users SET password_hash = ? WHERE email = ?', (hash_password(new_password), email))
+            c.execute('DELETE FROM password_reset_otps WHERE email = ?', (email,))
+            c.execute('DELETE FROM sessions WHERE user_id = ?', (user_row[0],))
+            conn.commit()
+            conn.close()
+            self.send_json(200, {'success': True, 'status': True})
             return
 
         self.send_json(404, {'error': f'Endpoint {path} không tồn tại.'})
