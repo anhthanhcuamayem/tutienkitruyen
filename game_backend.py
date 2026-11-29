@@ -401,15 +401,21 @@ def setting(name, default=''):
     return default
 
 
+_SCHEMA_READY = False
+
+
 def db_connection():
     url = setting('DATABASE_URL')
     if not url:
         raise RuntimeError('DATABASE_URL is not configured.')
     import psycopg
-    return psycopg.connect(url)
+    return psycopg.connect(url, connect_timeout=8)
 
 
 def ensure_schema(conn):
+    global _SCHEMA_READY
+    if _SCHEMA_READY:
+        return
     with conn.cursor() as cur:
         cur.execute('''
             CREATE TABLE IF NOT EXISTS game_authoritative_state (
@@ -428,6 +434,7 @@ def ensure_schema(conn):
                 PRIMARY KEY (user_id, command_id)
             )
         ''')
+    _SCHEMA_READY = True
 
 
 def authenticated_user(headers):
@@ -636,7 +643,7 @@ def apply_command(state, command):
         now = int(time.time())
         heartbeat = command_type == 'heartbeat'
         previous = character.get('lastHeartbeatAt') if heartbeat else character.get('lastCultivatedAt')
-        elapsed = max(0, min(2, now - int(previous or now)))
+        elapsed = max(0, min(6, now - int(previous or now)))
         if heartbeat:
             character['lastHeartbeatAt'] = now
             if state.get('combat'):

@@ -8173,10 +8173,14 @@
     tickCultivation() {
       const p = this.player;
       if (window.neonAuth?.getUser()) {
-        if (Date.now() - this.lastServerCultivateAt >= 950) {
+        if (this.heartbeatInFlight || this.breakthroughInProgress || (this.serverQueueDepth || 0) > 0) return;
+        if (Date.now() - this.lastServerCultivateAt >= 2500) {
           this.lastServerCultivateAt = Date.now();
+          this.heartbeatInFlight = true;
           this.sendAuthoritativeCommand('heartbeat').then(() => this.updateUI()).catch(error => {
             console.warn('Nhịp trạng thái chưa được máy chủ xác nhận:', error);
+          }).finally(() => {
+            this.heartbeatInFlight = false;
           });
         }
         return;
@@ -8340,8 +8344,13 @@
           this.resolveBreakthrough(outcome, previous, true);
         } catch (error) {
           this.breakthroughInProgress = false;
-          this.addLog(`⚠️ Máy chủ từ chối đột phá: ${error.message}`, 'warning');
+          this.addLog(`⚠️ Máy chủ từ chối đột phá: ${this.formatServerActionError ? this.formatServerActionError(error) : error.message}`, 'warning');
           this.updateUI();
+        } finally {
+          if (this.breakthroughInProgress) {
+            this.breakthroughInProgress = false;
+            this.updateUI();
+          }
         }
       };
 
@@ -11510,6 +11519,10 @@
     }
 
     async sendAuthoritativeCommand(type, payload = {}) {
+      if (type === 'heartbeat' && (this.serverQueueDepth || 0) > 0 && this.serverState) {
+        return { state: this.serverState, revision: this.serverRevision, coalesced: true };
+      }
+      this.serverQueueDepth = (this.serverQueueDepth || 0) + 1;
       const runCommand = async () => {
         const commandId = (typeof crypto !== 'undefined' && crypto.randomUUID)
           ? crypto.randomUUID()
@@ -11517,7 +11530,21 @@
             const random = Math.random() * 16 | 0;
             return (character === 'x' ? random : (random & 0x3 | 0x8)).toString(16);
           });
-        const send = async () => fetch('/api/game', {
+        const fetchWithTimeout = async (url, options = {}) => {
+          const controller = typeof AbortController === 'function' ? new AbortController() : null;
+          const timer = controller ? setTimeout(() => controller.abort(), 12000) : null;
+          try {
+            return await fetch(url, controller ? { ...options, signal: controller.signal } : options);
+          } catch (err) {
+            if (err && err.name === 'AbortError') {
+              throw new Error('Kết nối máy chủ quá hạn (timeout). Vui lòng thử lại.');
+            }
+            throw err;
+          } finally {
+            if (timer) clearTimeout(timer);
+          }
+        };
+        const send = async () => fetchWithTimeout('/api/game', {
           method: 'POST',
           credentials: 'include',
           headers: { 'Content-Type': 'application/json' },
@@ -11530,7 +11557,7 @@
         });
         let response = await send();
         if (response.status === 409) {
-          const latest = await fetch('/api/game', { credentials: 'include' });
+          const latest = await fetchWithTimeout('/api/game', { credentials: 'include' });
           if (latest.ok) {
             const snapshot = await latest.json();
             this.serverRevision = snapshot.revision;
@@ -11554,7 +11581,9 @@
         ].includes(type));
         return result;
       };
-      const result = this.serverCommandQueue.then(runCommand);
+      const result = this.serverCommandQueue.then(runCommand).finally(() => {
+        this.serverQueueDepth = Math.max(0, (this.serverQueueDepth || 1) - 1);
+      });
       this.serverCommandQueue = result.catch(() => {});
       return result;
     }
