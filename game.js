@@ -5942,7 +5942,7 @@
         return false;
       }
       if (this.inCombat) return false;
-      if (!serverConfirmed && window.neonAuth?.getUser()) {
+      if (!serverConfirmed && this.systems?.isServerGameplayActive?.()) {
         if (!monsterData?.id) return false;
         this.systems.sendAuthoritativeCommand('start_combat', { monsterId: monsterData.id }).then(result => {
           const battle = result.state?.combat;
@@ -7516,8 +7516,18 @@
       this.serverState = null;
       this.serverCommandQueue = Promise.resolve();
       this.lastServerCultivateAt = 0;
+      this.useAuthoritativeGameplay = false;
+      this.cloudSyncTimer = null;
+      this.cloudSyncInFlight = false;
+      this.cloudSyncPending = false;
+      this.cloudSyncDirty = false;
+      this.lastCloudSyncAt = 0;
       this.deathAlertShown = false;
       this.setupLifecycleListeners();
+    }
+
+    isServerGameplayActive() {
+      return Boolean(this.useAuthoritativeGameplay && typeof window !== 'undefined' && window.neonAuth?.getUser());
     }
 
     isBrowserAuthLocked() {
@@ -7525,14 +7535,26 @@
     }
 
     setupLifecycleListeners() {
+      const flushBeforeHide = () => {
+        if (!this.player) return;
+        this.saveToLocalStorage(true);
+        if (typeof window !== 'undefined' && window.neonAuth?.getUser() && !this.isServerGameplayActive()) {
+          this.syncCloudSnapshot({ keepalive: true });
+        }
+      };
       if (typeof document !== 'undefined') {
         document.addEventListener('visibilitychange', () => {
           if (document.hidden) {
+            flushBeforeHide();
             this.pauseLoops();
           } else {
             if (this.player && !this.isBrowserAuthLocked()) this.startLoops();
           }
         });
+      }
+      if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+        window.addEventListener('pagehide', flushBeforeHide);
+        window.addEventListener('beforeunload', flushBeforeHide);
       }
     }
 
@@ -7829,7 +7851,7 @@
       const known = p.knownSkills.find(skill => skill && skill.id === skillId);
       if (!known) return;
 
-      if (window.neonAuth?.getUser()) {
+      if (this.isServerGameplayActive()) {
         this.sendAuthoritativeCommand('equip_skill', { skillId, slot: targetSlot }).then(() => {
           this.addLog(`⚔️ Đã tu chỉnh 【${known.name}】 vào ô kỹ năng ${targetSlot + 1}.`, 'skill');
           this.renderSkillsUI();
@@ -7857,7 +7879,7 @@
       if (!p || !Array.isArray(p.knownSkills)) return;
       const skill = p.knownSkills.find(item => item && item.id === skillId);
       if (!skill) return;
-      if (window.neonAuth?.getUser()) {
+      if (this.isServerGameplayActive()) {
         this.sendAuthoritativeCommand('upgrade_skill', { skillId }).then(result => {
           const level = result.state?.character?.skillLevels?.[skillId] || this.getSkillLevel(skill);
           sound.playBreakthrough();
@@ -8061,7 +8083,7 @@
       this.player.curHp = this.player.maxHp;
       this.player.curMp = this.player.maxMp;
 
-      if (!window.neonAuth?.getUser()) this.refreshMarket();
+      if (!this.isServerGameplayActive()) this.refreshMarket();
       if (!this.isBrowserAuthLocked()) this.startLoops();
 
       this.addLog(`📜 Thiên Mệnh sơ định! Đạo hữu 【${this.player.name}】 chính thức bước chân vào tiên đồ!`, 'golden');
@@ -8172,7 +8194,7 @@
 
     tickCultivation() {
       const p = this.player;
-      if (window.neonAuth?.getUser()) {
+      if (this.isServerGameplayActive()) {
         if (this.heartbeatInFlight || this.breakthroughInProgress || (this.serverQueueDepth || 0) > 0) return;
         if (Date.now() - this.lastServerCultivateAt >= 2500) {
           this.lastServerCultivateAt = Date.now();
@@ -8224,7 +8246,7 @@
 
     tickTime() {
       const p = this.player;
-      if (window.neonAuth?.getUser()) return;
+      if (this.isServerGameplayActive()) return;
       this.timeCounter = (this.timeCounter || 0) + 1;
       if (this.timeCounter >= 60) {
         this.timeCounter = 0;
@@ -8285,7 +8307,7 @@
       }
 
       sound.playMeditateDing();
-      if (window.neonAuth?.getUser()) {
+      if (this.isServerGameplayActive()) {
         const previousExp = p.exp;
         this.sendAuthoritativeCommand('gather_qi').then(result => {
           const gain = result.state.character.exp - previousExp;
@@ -8322,6 +8344,17 @@
         return;
       }
 
+      if (p.realmIndex >= REALMS.length - 1) {
+        this.addLog('Đạo hữu đã đạt đỉnh phong chí cao, không thể đột phá thêm!', 'warning');
+        return;
+      }
+
+      const realm = REALMS[p.realmIndex] || REALMS[REALMS.length - 1];
+      if (!this.isServerGameplayActive() && p.exp < realm.maxExp) {
+        this.addLog(`Tu Vi chưa đạt bình cảnh (${Math.floor(p.exp)}/${realm.maxExp}), hãy tiếp tục tu luyện!`, 'warning');
+        return;
+      }
+
       this.breakthroughInProgress = true;
       this.updateUI();
       const previous = {
@@ -8333,8 +8366,58 @@
         totalDef: p.totalDef,
         maxLifespan: p.maxLifespan
       };
-      const realm = REALMS[p.realmIndex] || REALMS[REALMS.length - 1];
+
+      const finishLocalBreakthrough = () => {
+        const curIdx = p.realmIndex;
+        const heavensRoots = new Set([
+          'Lôi Thiên Linh Căn', 'Băng Dị Linh Căn', 'Phong Dị Linh Căn',
+          'Ám Dị Linh Căn', 'Quang Dị Linh Căn', 'Hỗn Độn Đạo Thể'
+        ]);
+        const heavensRootExempt = Boolean(
+          p.spiritualRoot && heavensRoots.has(p.spiritualRoot.name) && (curIdx === 9 || curIdx === 13)
+        );
+        let chance = (realm.rate || 0.5)
+          + ((p.comprehension || 80) - 80) * 0.002
+          + ((p.physique && p.physique.breakBonus) || 0)
+          + (p.daoTamBuff || 0);
+        p.daoTamBuff = 0;
+        if (p.cheatPerk && p.cheatPerk.id === 'breakthrough_guard') chance += 0.30;
+
+        const pillBonusMap = {
+          9: 0.35, 13: 0.30, 17: 0.25, 21: 0.20, 25: 0.18, 29: 0.18,
+          33: 0.15, 37: 0.15, 41: 0.18, 44: 0.16, 47: 0.15, 50: 0.14, 53: 0.12
+        };
+        const pillId = realm.pillNeeded ? this.getPillIdByName(realm.pillNeeded) : null;
+        let usedPill = null;
+        if (heavensRootExempt) {
+          chance = 1.0;
+        } else {
+          if (pillId && (p.inventory?.[pillId] || 0) > 0) {
+            p.inventory[pillId] -= 1;
+            chance += pillBonusMap[curIdx] || 0.20;
+            usedPill = pillId;
+          }
+          chance = Math.min(0.98, Math.max(0.05, chance));
+        }
+
+        const success = heavensRootExempt || Math.random() < chance;
+        this.resolveBreakthrough({
+          success,
+          successChance: chance,
+          usedPill,
+          heavensRootExempt
+        }, previous, false);
+        this.saveToLocalStorage();
+        if (typeof window !== 'undefined' && window.neonAuth?.getUser()) {
+          this.scheduleCloudSync(true);
+        }
+      };
+
       const finishBreakthrough = async () => {
+        if (!this.isServerGameplayActive()) {
+          finishLocalBreakthrough();
+          return;
+        }
         try {
           const result = await this.sendAuthoritativeCommand('breakthrough');
           const outcome = result.state?.character?.lastBreakthrough;
@@ -8922,12 +9005,12 @@
         return;
       }
 
-      if (!window.neonAuth?.getUser()) {
+      if (!this.isServerGameplayActive()) {
         p.spiritStones -= stoneCost;
         p.inventory[reqOre] -= reqOreCount;
       }
 
-      if (window.neonAuth?.getUser()) {
+      if (this.isServerGameplayActive()) {
         this.sendAuthoritativeCommand('refine_equipment', { itemId }).then(result => {
           const outcome = result.state?.character?.lastRefineResult;
           if (outcome?.success) {
@@ -8980,7 +9063,7 @@
     unequipItem(slot) {
       const p = this.player;
       if (!p) return;
-      if (window.neonAuth?.getUser()) {
+      if (this.isServerGameplayActive()) {
         this.sendAuthoritativeCommand('unequip_item', { slot }).then(() => {
           this.recalculatePlayerStats();
           sound.playClick();
@@ -9141,7 +9224,7 @@
         return;
       }
 
-      if (window.neonAuth?.getUser()) {
+      if (this.isServerGameplayActive()) {
         this.setWorldFeedback(`🧭 Đang du ngoạn tại 【${targetRegion.name}】...`, 'info');
         this.sendAuthoritativeCommand('explore_region', { regionId: targetRegion.id }).then(result => {
           const encounter = result.state?.character?.lastExplore;
@@ -9265,7 +9348,7 @@
       if (!p) return;
       this.ensureWorldState();
       const region = this.getWorldRegion(regionId);
-      if (window.neonAuth?.getUser()) {
+      if (this.isServerGameplayActive()) {
         this.sendAuthoritativeCommand('travel_region', { regionId }).then(result => {
           const travel = result.state.character.lastTravel;
           this.currentRegion = region;
@@ -9331,7 +9414,7 @@
       this.ensureWorldState();
       const region = this.getWorldRegion(p.worldLocation);
       this.currentRegion = region;
-      if (window.neonAuth?.getUser()) {
+      if (this.isServerGameplayActive()) {
         this.sendAuthoritativeCommand('meet_world_traveler').then(result => {
           const travelerId = result.state?.character?.lastTravelerEncounter;
           const traveler = WORLD_TRAVELERS.find(item => item.id === travelerId);
@@ -9365,7 +9448,7 @@
     meetWorldTraveler() {
       const p = this.player;
       if (!p) return;
-      if (window.neonAuth?.getUser()) {
+      if (this.isServerGameplayActive()) {
         this.sendAuthoritativeCommand('meet_world_traveler').then(result => {
           const travelerId = result.state?.character?.lastTravelerEncounter;
           this.worldEncounter = WORLD_TRAVELERS.find(item => item.id === travelerId) || null;
@@ -9403,7 +9486,7 @@
       const player = this.player;
       const traveler = this.worldEncounter;
       if (!player || !traveler) return;
-      if (window.neonAuth?.getUser()) {
+      if (this.isServerGameplayActive()) {
         this.sendAuthoritativeCommand('socialize_world_traveler').then(result => {
           const reward = result.state?.character?.lastTravelerSocialReward;
           if (traveler.socialQuote) this.addLog(`💬 ${traveler.name}: "${traveler.socialQuote}"`, 'golden');
@@ -9437,7 +9520,7 @@
       const p = this.player;
       const traveler = this.worldEncounter;
       if (!p || !traveler) return;
-      if (window.neonAuth?.getUser()) {
+      if (this.isServerGameplayActive()) {
         this.sendAuthoritativeCommand('recruit_world_traveler').then(() => {
           this.addLog(`🏳️ 【${traveler.name}】 gia nhập 【${p.worldFaction.name}】 theo xác nhận của máy chủ.`, 'golden');
           sound.playBreakthrough();
@@ -9486,7 +9569,7 @@
       const mottoInput = document.getElementById('world-faction-motto');
       const name = nameInput ? nameInput.value.trim() : '';
       const motto = mottoInput ? mottoInput.value.trim() : '';
-      if (window.neonAuth?.getUser()) {
+      if (this.isServerGameplayActive()) {
         this.sendAuthoritativeCommand('create_world_faction', { name, motto }).then(() => {
           this.addLog(`🏯 Lập 【${name}】 thành công trên máy chủ tại 【${this.currentRegion.name}】!`, 'golden');
           sound.playBreakthrough();
@@ -9526,7 +9609,7 @@
     upgradeWorldFaction() {
       const p = this.player;
       if (!p || !p.worldFaction) return;
-      if (window.neonAuth?.getUser()) {
+      if (this.isServerGameplayActive()) {
         this.sendAuthoritativeCommand('upgrade_world_faction').then(() => {
           this.addLog(`🏗️ 【${p.worldFaction.name}】 đã được nâng cấp trên máy chủ.`, 'golden');
           this.updateUI();
@@ -9558,7 +9641,7 @@
       if (!p) return;
       this.ensureWorldState();
       const region = this.getWorldRegion(p.worldLocation);
-      if (window.neonAuth?.getUser()) {
+      if (this.isServerGameplayActive()) {
         this.sendAuthoritativeCommand('build_world_residence').then(() => {
           this.addLog(`🏠 Máy chủ xác nhận xây dựng/nâng cấp cư trú tại 【${region.name}】.`, 'golden');
           sound.playLoot();
@@ -9602,7 +9685,7 @@
       const p = this.player;
       const faction = WORLD_FACTIONS.find(item => item.id === factionId);
       if (!p || !faction) return;
-      if (window.neonAuth?.getUser()) {
+      if (this.isServerGameplayActive()) {
         this.sendAuthoritativeCommand('form_world_alliance', { factionId }).then(() => {
           this.addLog(`🤝 Máy chủ xác nhận kết minh cùng 【${faction.name}】.`, 'golden');
           sound.playBreakthrough();
@@ -9666,7 +9749,7 @@
       const p = this.player;
       sound.playClick();
 
-      if (window.neonAuth?.getUser()) {
+      if (this.isServerGameplayActive()) {
         this.sendAuthoritativeCommand('resolve_world_event', { action }).then(result => {
           const resolution = result.state?.character?.lastEventResolution;
           if (!resolution || resolution.action !== action) throw new Error('Máy chủ không xác nhận lựa chọn kỳ ngộ.');
@@ -9760,7 +9843,7 @@
 
     triggerSignIn() {
       const p = this.player;
-      if (window.neonAuth?.getUser()) {
+      if (this.isServerGameplayActive()) {
         this.sendAuthoritativeCommand('claim_sign_in').then(result => {
           const reward = result.state?.character?.lastSignInReward;
           if (!reward) throw new Error('Máy chủ không trả phần thưởng điểm danh.');
@@ -9787,7 +9870,7 @@
 
     triggerGachaSpin() {
       const p = this.player;
-      if (window.neonAuth?.getUser()) {
+      if (this.isServerGameplayActive()) {
         this.sendAuthoritativeCommand('gacha_spin').then(result => {
           const reward = result.state?.character?.lastGachaReward;
           if (!reward) throw new Error('Máy chủ không trả kết quả quay thưởng.');
@@ -9835,7 +9918,7 @@
 
     upgradeSkillMastery() {
       const p = this.player;
-      if (window.neonAuth?.getUser()) {
+      if (this.isServerGameplayActive()) {
         this.sendAuthoritativeCommand('upgrade_skill_mastery').then(result => {
           const mastery = result.state?.character?.skillMastery || p.skillMastery;
           this.addLog(`🌀 Máy chủ xác nhận Đốn Ngộ thành công, kỹ năng đạt tầng ${mastery}.`, 'system');
@@ -9922,7 +10005,7 @@
           return;
         }
       }
-      if (!window.neonAuth?.getUser()) Object.entries(recipe.ingredients).forEach(([itemId, count]) => { p.inventory[itemId] -= count; });
+      if (!this.isServerGameplayActive()) Object.entries(recipe.ingredients).forEach(([itemId, count]) => { p.inventory[itemId] -= count; });
 
       const mastery = this.getMasteryLevel('forge');
       const targetMin = recipe.reqRealmIndex >= 14 ? 57 : 48;
@@ -9983,7 +10066,7 @@
       const sess = this.forgeSession;
       if (this.forgeInterval) clearInterval(this.forgeInterval);
       sess.active = false;
-      if (window.neonAuth?.getUser()) {
+      if (this.isServerGameplayActive()) {
         this.forgeSession = null;
         this.sendAuthoritativeCommand('craft_recipe', { recipeId: sess.recipe.id }).then(result => {
           const outcome = result.state?.character?.lastCraftResult;
@@ -10106,7 +10189,7 @@
         }
       }
 
-      if (!window.neonAuth?.getUser()) {
+      if (!this.isServerGameplayActive()) {
         for (const [itemId, count] of Object.entries(recipe.ingredients)) p.inventory[itemId] -= count;
       }
 
@@ -10191,7 +10274,7 @@
       const sess = this.alchemySession;
       if (this.alchemyInterval) clearInterval(this.alchemyInterval);
       sess.active = false;
-      if (window.neonAuth?.getUser()) {
+      if (this.isServerGameplayActive()) {
         this.alchemySession = null;
         this.sendAuthoritativeCommand('craft_recipe', { recipeId: sess.recipe.id }).then(result => {
           const outcome = result.state?.character?.lastCraftResult;
@@ -10422,7 +10505,7 @@
       const p = this.player;
       if (!p) return;
       const region = WORLD_REGIONS.find(r => r.id === regionId) || WORLD_REGIONS[0];
-      if (window.neonAuth?.getUser()) {
+      if (this.isServerGameplayActive()) {
         this.sendAuthoritativeCommand('start_dungeon', { regionId: region.id }).then(() => {
           this.addLog(`🌀 Máy chủ mở Bí Cảnh 【${region.name}】.`, 'golden');
           this.renderDungeonMapUI();
@@ -10446,7 +10529,7 @@
       if (!p || !p.dungeonState) return;
 
       if (confirm('Đạo hữu có chắc muốn rút lui khỏi Bí Cảnh? Tiến trình thám hiểm hiện tại sẽ được lưu giữ hoặc làm mới!')) {
-        if (window.neonAuth?.getUser()) {
+        if (this.isServerGameplayActive()) {
           this.sendAuthoritativeCommand('retreat_dungeon').then(() => {
             const container = document.getElementById('dungeon-container');
             if (container) container.classList.add('hidden');
@@ -10472,7 +10555,7 @@
         return;
       }
 
-      if (window.neonAuth?.getUser()) {
+      if (this.isServerGameplayActive()) {
         this.sendAuthoritativeCommand('enter_dungeon_node', { nodeId }).then(async result => {
           const entry = result.state?.lastDungeonEntry;
           if (entry?.combat && entry.monsterId) {
@@ -10573,7 +10656,7 @@
     handleDungeonNodeCleared(nodeId) {
       const p = this.player;
       if (!p || !p.dungeonState) return;
-      if (window.neonAuth?.getUser()) {
+      if (this.isServerGameplayActive()) {
         this.renderDungeonMapUI();
         this.updateUI();
         return;
@@ -10675,7 +10758,7 @@
         window.neonAuth?.open?.();
         return;
       }
-      if (window.neonAuth?.getUser()) {
+      if (this.isServerGameplayActive()) {
         if (!forceServerRefresh && this.serverState?.character?.marketStock) {
           this.marketItems = Object.entries(this.serverState.character.marketStock)
             .filter(([id]) => ITEMS[id])
@@ -10710,7 +10793,7 @@
       const p = this.player;
       const item = (this.marketItems || []).find(entry => entry && entry.id === itemId);
       if (!item) return;
-      if (window.neonAuth?.getUser()) {
+      if (this.isServerGameplayActive()) {
         this.sendAuthoritativeCommand('buy_item', { itemId }).then(() => {
           sound.playLoot();
           this.addLog(`Đã mua 【${item.name}】 x1 từ Phường Thị với giá ${item.price} Linh Thạch.`, 'loot');
@@ -10743,7 +10826,7 @@
 
     sellItem(itemId) {
       const p = this.player;
-      if (window.neonAuth?.getUser()) {
+      if (this.isServerGameplayActive()) {
         const item = ITEMS[itemId];
         this.sendAuthoritativeCommand('sell_item', { itemId }).then(() => {
           sound.playClick();
@@ -10776,7 +10859,7 @@
       const sect = SECTS.find(s => s.id === sectId);
       if (!sect) return;
 
-      if (this.serverRevision !== null && this.serverRevision !== undefined) {
+      if (this.isServerGameplayActive()) {
         this.sendAuthoritativeCommand('join_sect', { sectId: sect.id }).then(() => {
           this.addLog(`🏯 Đạo hữu chính thức bái nhập 【${sect.name}】! Trở thành môn nhân sơn môn!`, 'golden');
           this.updateUI();
@@ -10828,7 +10911,7 @@
       const p = this.player;
       if (!p || !p.sectId) return;
 
-      if (this.serverRevision !== null && this.serverRevision !== undefined) {
+      if (this.isServerGameplayActive()) {
         this.sendAuthoritativeCommand('claim_sect_salary').then(result => {
           const reward = result.state?.character?.lastSectSalaryReward;
           const rank = this.getCurrentSectRank();
@@ -10864,7 +10947,7 @@
       const quest = SECT_QUESTS.find(q => q.id === questId);
       if (!quest) return;
 
-      if (this.serverRevision !== null && this.serverRevision !== undefined) {
+      if (this.isServerGameplayActive()) {
         this.sendAuthoritativeCommand('complete_sect_quest', { questId }).then(result => {
           const reward = result.state?.character?.lastSectQuestReward || {};
           this.addLog(`Hoàn thành nhiệm vụ 【${quest.name}】! Nhận +${reward.contrib || 0} Điểm Cống Hiến${reward.spiritStones ? `, +${reward.spiritStones} Linh Thạch` : ''}!`, 'loot');
@@ -10935,7 +11018,7 @@
       const wolfMon = MONSTERS['wolf_novice'];
       if (wolfMon && this.combatEngine) {
         this.addLog(`🌲 Tiến vào sơn cước tuần tra! Phát hiện bầy U Minh Yêu Lang! Chuẩn bị nghênh chiến!`, 'battle');
-        if (this.serverRevision !== null && this.serverRevision !== undefined) {
+        if (this.isServerGameplayActive()) {
           this.sendAuthoritativeCommand('start_sect_patrol').then(result => {
             const monster = MONSTERS[result.state?.combat?.monsterId];
             if (monster) this.combatEngine.startCombat(this.player, monster, null, true, result.state.combat);
@@ -10993,7 +11076,7 @@
       const man = sect.manuals.find(m => m.id === manualId);
       if (!man) return;
 
-      if (window.neonAuth?.getUser()) {
+      if (this.isServerGameplayActive()) {
         this.sendAuthoritativeCommand('buy_sect_manual', { manualId }).then(() => {
           sound.playBreakthrough();
           this.addLog(`📖 Máy chủ xác nhận lĩnh ngộ 【${man.name}】.`, 'golden');
@@ -11090,7 +11173,7 @@
       }
       if (!serverConfirmed && !this.canUseStatItem(itemId)) return;
 
-      if (window.neonAuth?.getUser() && !serverConfirmed) {
+      if (this.isServerGameplayActive() && !serverConfirmed) {
         this.sendAuthoritativeCommand('use_item', { itemId }).then(result => {
           const use = result.state?.character?.lastItemUse;
           if (use?.itemId !== itemId) throw new Error('Máy chủ không xác nhận hiệu ứng vật phẩm.');
@@ -11393,16 +11476,29 @@
       );
     }
 
+    getLocalSaveKeys() {
+      const userId = typeof window !== 'undefined' ? window.neonAuth?.getUser()?.id : null;
+      if (userId) {
+        return [`tutien_savegame_user_${userId}`, `tutien_savegame_user_backup_${userId}`];
+      }
+      return ['tutien_savegame', 'tutien_savegame_backup'];
+    }
+
     resetCharacter() {
       if (this.isBrowserAuthLocked()) {
         window.neonAuth?.open?.();
         return;
       }
-      if (window.neonAuth?.getUser()) {
+      const [primaryKey, backupKey] = this.getLocalSaveKeys();
+      if (typeof window !== 'undefined' && window.neonAuth?.getUser()) {
         this.sendAuthoritativeCommand('reset_character').then(result => {
           const character = result.state?.character;
           if (!character) throw new Error('Máy chủ không tạo nhân vật luân hồi.');
           this.pauseLoops();
+          if (this.cloudSyncTimer) {
+            clearTimeout(this.cloudSyncTimer);
+            this.cloudSyncTimer = null;
+          }
           if (this.alchemyInterval) {
             clearInterval(this.alchemyInterval);
             this.alchemyInterval = null;
@@ -11416,6 +11512,10 @@
           this.worldEncounter = null;
           this.worldSelectedCell = null;
           this.deathAlertShown = false;
+          try {
+            localStorage.removeItem(primaryKey);
+            localStorage.removeItem(backupKey);
+          } catch (e) {}
           if (this.combatEngine && this.combatEngine.inCombat) {
             this.combatEngine.inCombat = false;
             this.combatEngine.authoritativeCombat = false;
@@ -11436,37 +11536,41 @@
           );
           this.applyAuthoritativeState(result.state, true);
           this.recalculatePlayerStats();
+          this.saveToLocalStorage(true);
           this.startLoops();
           this.updateUI();
           this.addLog('🔄 Máy chủ đã xác nhận luân hồi và tạo lại căn cơ.', 'system');
         }).catch(error => this.addLog(`Máy chủ từ chối luân hồi: ${error.message}`, 'warning'));
         return;
       }
-      localStorage.removeItem('tutien_savegame');
-      localStorage.removeItem('tutien_savegame_backup');
+      localStorage.removeItem(primaryKey);
+      localStorage.removeItem(backupKey);
       location.reload();
     }
 
-    saveToLocalStorage() {
+    saveToLocalStorage(skipCloudSchedule = false) {
       if (!this.player) return;
-      // Authenticated gameplay is persisted only by accepted server commands.
-      // Never retain a competing browser snapshot that could be mistaken for truth.
-      if (typeof window !== 'undefined' && window.neonAuth?.getUser()) return;
       try {
         // Normalize legacy/corrupt currency before serializing. Otherwise an
         // undefined, string or NaN balance can break later arithmetic after reload.
         this.normalizePlayerState(this.player);
+        const now = Date.now();
+        this.player.clientSavedAt = now;
         const envelope = {
           schemaVersion: 2,
-          timestamp: Date.now(),
+          timestamp: now,
           player: this.player,
           marketItems: this.marketItems || []
         };
         const jsonStr = JSON.stringify(envelope);
-        const previousPrimary = localStorage.getItem('tutien_savegame');
-        localStorage.setItem('tutien_savegame_backup', previousPrimary || jsonStr);
-        localStorage.setItem('tutien_savegame', jsonStr);
-
+        const [primaryKey, backupKey] = this.getLocalSaveKeys();
+        const previousPrimary = localStorage.getItem(primaryKey);
+        localStorage.setItem(backupKey, previousPrimary || jsonStr);
+        localStorage.setItem(primaryKey, jsonStr);
+        if (!skipCloudSchedule && typeof window !== 'undefined' && window.neonAuth?.getUser() && !this.isServerGameplayActive()) {
+          this.cloudSyncDirty = true;
+          this.scheduleCloudSync(false);
+        }
       } catch (e) {
         const isQuotaError = e && (e.name === 'QuotaExceededError' || e.code === 22);
         const message = isQuotaError
@@ -11480,31 +11584,41 @@
       }
     }
 
-    loadFromLocalStorage() {
+    loadLocalEnvelope() {
       try {
-        const saveKeys = ['tutien_savegame', 'tutien_savegame_backup'];
+        const saveKeys = this.getLocalSaveKeys();
         for (const key of saveKeys) {
           const dataStr = localStorage.getItem(key);
           if (!dataStr) continue;
           const envelope = this.migrateSaveData(dataStr);
-          if (envelope && envelope.player) {
-            this.player = envelope.player;
-            if (envelope.marketItems && envelope.marketItems.length > 0) {
-              this.marketItems = envelope.marketItems;
-            }
-            this.ensureWorldState();
-            this.currentRegion = this.getWorldRegion(this.player.worldLocation);
+          if (envelope && envelope.player) return envelope;
+        }
+      } catch (e) {
+        console.warn('Không đọc được bản lưu cục bộ:', e);
+      }
+      return null;
+    }
 
-            this.recalculatePlayerStats();
-            if (!this.marketItems || this.marketItems.length === 0) {
-              this.refreshMarket();
-            } else {
-              this.renderMarketUI();
-            }
-            this.startLoops();
-            this.addLog(`Đã tự động tải dữ liệu đạo hữu 【${this.player.name}】 thành công! (Dữ liệu v${envelope.schemaVersion || 2})`, 'system');
-            return true;
+    loadFromLocalStorage() {
+      try {
+        const envelope = this.loadLocalEnvelope();
+        if (envelope && envelope.player) {
+          this.player = envelope.player;
+          if (envelope.marketItems && envelope.marketItems.length > 0) {
+            this.marketItems = envelope.marketItems;
           }
+          this.ensureWorldState();
+          this.currentRegion = this.getWorldRegion(this.player.worldLocation);
+
+          this.recalculatePlayerStats();
+          if (!this.marketItems || this.marketItems.length === 0) {
+            this.refreshMarket();
+          } else {
+            this.renderMarketUI();
+          }
+          this.startLoops();
+          this.addLog(`Đã tự động tải dữ liệu đạo hữu 【${this.player.name}】 thành công! (Dữ liệu v${envelope.schemaVersion || 2})`, 'system');
+          return true;
         }
       } catch (e) {
         console.error('Tải game thất bại:', e);
@@ -11512,13 +11626,152 @@
       return false;
     }
 
+    serializeServerSnapshot() {
+      const p = this.player;
+      if (!p) return null;
+      this.normalizePlayerState(p);
+      const refineLevels = {};
+      for (const eq of [p.equippedWeapon, p.equippedArmor, p.equippedArtifact]) {
+        if (eq?.id && Number(eq.refineLevel) > 0) refineLevels[eq.id] = Number(eq.refineLevel);
+      }
+      const marketStock = {};
+      for (const item of this.marketItems || []) {
+        if (item?.id) marketStock[item.id] = Math.max(0, Number(item.stock ?? 1));
+      }
+      return {
+        character: {
+          realmIndex: p.realmIndex || 0,
+          exp: Math.floor(p.exp || 0),
+          age: p.age || 16,
+          month: p.month || 1,
+          timeCounter: this.timeCounter || 0,
+          dead: Boolean(p.dead),
+          comprehension: p.comprehension || 100,
+          curHp: Math.floor(p.curHp || 0),
+          curMp: Math.floor(p.curMp || 0),
+          maxHp: Math.floor(p.maxHp || 150),
+          maxMp: Math.floor(p.maxMp || 60),
+          bonusHp: p.bonusHp || 0,
+          bonusMp: p.bonusMp || 0,
+          bonusAtk: p.bonusAtk || 0,
+          bonusDef: p.bonusDef || 0,
+          bonusSpd: p.bonusSpd || 0,
+          bonusCrit: p.bonusCrit || 0,
+          bonusLifeSteal: p.bonusLifeSteal || 0,
+          bonusLifespan: p.bonusLifespan || 0,
+          daoTamBuff: p.daoTamBuff || 0,
+          natalTreasureLevel: p.natalTreasureLevel || 0,
+          natalTreasureName: p.natalTreasureName || 'Bản Mệnh Linh Bảo',
+          lawType: p.lawType || null,
+          lawThreads: p.lawThreads || 0,
+          reincarnationCount: p.reincarnationCount || 0,
+          tribulationSurvived: p.tribulationSurvived || 0,
+          lastTribulationAge: p.lastTribulationAge || 0,
+          spiritStones: Math.floor(p.spiritStones || 0),
+          cheatPoints: Math.floor(p.cheatPoints || 0),
+          lastSignInYear: p.lastSignInYear ?? -1,
+          teaBuffUntil: p.teaBuffUntil || 0,
+          alchemyMasteryExp: p.alchemyMasteryExp || 0,
+          forgeMasteryExp: p.forgeMasteryExp || 0,
+          skillMastery: p.skillMastery || 1,
+          knownSkillIds: (p.knownSkills || []).map(s => s?.id).filter(Boolean),
+          equippedSkillIds: (p.skills || []).map(s => s?.id || null),
+          skillLevels: { ...(p.skillLevels || {}) },
+          equippedWeapon: p.equippedWeapon?.id || null,
+          equippedArmor: p.equippedArmor?.id || null,
+          equippedArtifact: p.equippedArtifact?.id || null,
+          refineLevels,
+          inventory: { ...(p.inventory || {}) },
+          inventoryQuality: { ...(p.inventoryQuality || {}) },
+          statItemUses: { ...(p.statItemUses || {}) },
+          marketStock,
+          sectId: p.sectId || null,
+          sectContrib: p.sectContrib || 0,
+          sectContribTotal: p.sectContribTotal || 0,
+          sectSalaryClaimedYear: p.sectSalaryClaimedYear ?? -1,
+          sectPatrolKills: p.sectPatrolKills || 0,
+          sectQuestKills: { ...(p.sectQuestKills || {}) },
+          sectManualsBought: [...(p.sectManualsBought || [])],
+          lastSectRank: p.lastSectRank || null,
+          companionId: p.companion?.id || null,
+          worldLocation: p.worldLocation || 'region_1',
+          worldGridPosition: p.worldGridPosition || { x: 0, y: 0 },
+          worldFaction: p.worldFaction || null,
+          worldResidence: p.worldResidence || null,
+          worldAlliances: [...(p.worldAlliances || [])],
+          worldRelations: { ...(p.worldRelations || {}) },
+          worldMetTravelers: [...(p.worldMetTravelers || [])],
+          worldEncounterRewardClaimed: Boolean(p.worldEncounterRewardClaimed),
+          activeTravelerId: this.worldEncounter?.id || null,
+          signedRegions: { ...(p.signedRegions || {}) },
+          clientSavedAt: p.clientSavedAt || Date.now()
+        },
+        dungeon: p.dungeonState || null
+      };
+    }
+
+    scheduleCloudSync(immediate = false, options = {}) {
+      if (typeof window === 'undefined' || !window.neonAuth?.getUser() || !this.player) return;
+      if (this.serverRevision === null || this.serverRevision === undefined) return;
+      if (immediate) {
+        if (this.cloudSyncTimer) {
+          clearTimeout(this.cloudSyncTimer);
+          this.cloudSyncTimer = null;
+        }
+        this.syncCloudSnapshot(options);
+        return;
+      }
+      if (Date.now() - (this.lastCloudSyncAt || 0) >= 12000) {
+        if (this.cloudSyncTimer) {
+          clearTimeout(this.cloudSyncTimer);
+          this.cloudSyncTimer = null;
+        }
+        this.syncCloudSnapshot(options);
+        return;
+      }
+      if (this.cloudSyncTimer) return;
+      this.cloudSyncTimer = setTimeout(() => {
+        this.cloudSyncTimer = null;
+        this.syncCloudSnapshot(options);
+      }, 2800);
+    }
+
+    async syncCloudSnapshot(options = {}) {
+      if (typeof window === 'undefined' || !window.neonAuth?.getUser() || !this.player) return false;
+      if (this.serverRevision === null || this.serverRevision === undefined) return false;
+      if (this.cloudSyncInFlight) {
+        this.cloudSyncPending = true;
+        return false;
+      }
+      const snapshot = this.serializeServerSnapshot();
+      if (!snapshot) return false;
+      this.cloudSyncInFlight = true;
+      this.cloudSyncDirty = false;
+      try {
+        await this.sendAuthoritativeCommand('sync_snapshot', snapshot, options);
+        this.lastCloudSyncAt = Date.now();
+        return true;
+      } catch (err) {
+        this.cloudSyncDirty = true;
+        console.warn('Đồng bộ cloud tạm thời thất bại (tiến độ đã lưu cục bộ):', err);
+        return false;
+      } finally {
+        this.cloudSyncInFlight = false;
+        if (this.cloudSyncPending) {
+          this.cloudSyncPending = false;
+          this.scheduleCloudSync(false);
+        }
+      }
+    }
+
     async syncSaveToApi(envelope) {
-      // A browser snapshot is not an authoritative command and is never uploaded.
-      // Keep this method temporarily for old call sites while gameplay commands migrate.
+      if (typeof window !== 'undefined' && window.neonAuth?.getUser()) {
+        return this.syncCloudSnapshot();
+      }
       return false;
     }
 
-    async sendAuthoritativeCommand(type, payload = {}) {
+    async sendAuthoritativeCommand(type, payload = {}, requestOptions = {}) {
       if (type === 'heartbeat' && (this.serverQueueDepth || 0) > 0 && this.serverState) {
         return { state: this.serverState, revision: this.serverRevision, coalesced: true };
       }
@@ -11547,6 +11800,7 @@
         const send = async () => fetchWithTimeout('/api/game', {
           method: 'POST',
           credentials: 'include',
+          keepalive: Boolean(requestOptions.keepalive),
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             commandId,
@@ -11561,24 +11815,29 @@
           if (latest.ok) {
             const snapshot = await latest.json();
             this.serverRevision = snapshot.revision;
-            this.applyAuthoritativeState(snapshot.state, true);
+            if (type !== 'sync_snapshot') {
+              this.applyAuthoritativeState(snapshot.state, true);
+            }
             response = await send();
           }
         }
         const result = await response.json().catch(() => ({}));
         if (!response.ok) throw new Error(result.error || `Lệnh máy chủ thất bại (${response.status}).`);
         this.serverRevision = result.revision;
-        this.applyAuthoritativeState(result.state, [
-          'create_character', 'heartbeat', 'breakthrough', 'buy_item', 'sell_item', 'use_item',
-          'claim_sign_in', 'gacha_spin', 'claim_region_discovery',
-          'explore_region', 'resolve_world_event', 'gather_resources', 'travel_region', 'refresh_market',
-          'join_sect', 'claim_sect_salary', 'complete_sect_quest', 'start_sect_patrol', 'start_combat', 'combat_action',
-          'craft_recipe', 'refine_equipment', 'buy_sect_manual', 'upgrade_skill', 'equip_skill',
-          'start_dungeon', 'retreat_dungeon', 'enter_dungeon_node', 'create_world_faction',
-          'upgrade_world_faction', 'build_world_residence', 'form_world_alliance',
-          'meet_world_traveler', 'socialize_world_traveler', 'recruit_world_traveler',
-          'upgrade_skill_mastery', 'move_world_cell', 'reset_character', 'unequip_item'
-        ].includes(type));
+        this.serverState = result.state || this.serverState;
+        if (type !== 'sync_snapshot') {
+          this.applyAuthoritativeState(result.state, [
+            'create_character', 'heartbeat', 'breakthrough', 'buy_item', 'sell_item', 'use_item',
+            'claim_sign_in', 'gacha_spin', 'claim_region_discovery',
+            'explore_region', 'resolve_world_event', 'gather_resources', 'travel_region', 'refresh_market',
+            'join_sect', 'claim_sect_salary', 'complete_sect_quest', 'start_sect_patrol', 'start_combat', 'combat_action',
+            'craft_recipe', 'refine_equipment', 'buy_sect_manual', 'upgrade_skill', 'equip_skill',
+            'start_dungeon', 'retreat_dungeon', 'enter_dungeon_node', 'create_world_faction',
+            'upgrade_world_faction', 'build_world_residence', 'form_world_alliance',
+            'meet_world_traveler', 'socialize_world_traveler', 'recruit_world_traveler',
+            'upgrade_skill_mastery', 'move_world_cell', 'reset_character', 'unequip_item'
+          ].includes(type));
+        }
         return result;
       };
       const result = this.serverCommandQueue.then(runCommand).finally(() => {
@@ -11709,7 +11968,14 @@
 
     async syncLoadFromApi() {
       try {
-        const resp = await fetch('/api/game', { credentials: 'include' });
+        const controller = typeof AbortController === 'function' ? new AbortController() : null;
+        const timer = controller ? setTimeout(() => controller.abort(), 12000) : null;
+        let resp;
+        try {
+          resp = await fetch('/api/game', controller ? { credentials: 'include', signal: controller.signal } : { credentials: 'include' });
+        } finally {
+          if (timer) clearTimeout(timer);
+        }
         if (resp.status === 404) return false;
         if (!resp.ok) {
           const result = await resp.json().catch(() => ({}));
@@ -11720,6 +11986,27 @@
         const character = res.state.character;
         this.serverRevision = res.revision;
         this.serverState = res.state;
+        const localEnvelope = this.loadLocalEnvelope();
+        const serverSavedAt = Number(character.clientSavedAt || 0);
+        const useNewerLocal = Boolean(
+          !this.isServerGameplayActive()
+          && localEnvelope?.player
+          && localEnvelope.player.name === character.name
+          && Number(localEnvelope.timestamp || 0) > serverSavedAt + 1000
+        );
+        if (useNewerLocal) {
+          this.player = localEnvelope.player;
+          if (localEnvelope.marketItems?.length > 0) this.marketItems = localEnvelope.marketItems;
+          this.ensureWorldState();
+          this.currentRegion = this.getWorldRegion(this.player.worldLocation);
+          this.recalculatePlayerStats();
+          if (!this.marketItems?.length) this.refreshMarket();
+          else this.renderMarketUI();
+          this.updateUI();
+          this.scheduleCloudSync(true);
+          this.addLog(`Đã khôi phục tiến độ mới nhất của đạo hữu 【${this.player.name}】 và đang đồng bộ lên máy chủ.`, 'system');
+          return true;
+        }
         if (!this.player) {
           this.initNewCharacter(
             character.name,
@@ -11735,11 +12022,20 @@
         this.applyAuthoritativeState(res.state, true);
         this.recalculatePlayerStats();
         this.updateUI();
-        this.resumeServerCombatIfAny(res.state);
-        this.addLog(`Đã tải trạng thái máy chủ của đạo hữu 【${character.name}】.`, 'system');
+        if (this.isServerGameplayActive()) {
+          this.resumeServerCombatIfAny(res.state);
+        } else if (res.state.combat) {
+          this.scheduleCloudSync(true);
+        }
+        this.saveToLocalStorage(true);
+        this.addLog(`Đã tải tiến độ của đạo hữu 【${character.name}】 từ máy chủ (chế độ phản hồi nhanh đã bật).`, 'system');
         return true;
       } catch (err) {
         console.warn('Không thể đồng bộ bản lưu từ server:', err);
+        if (!this.isServerGameplayActive() && this.loadFromLocalStorage()) {
+          this.addLog('⚠️ Mạng chậm / chưa kết nối được Neon, tạm tiếp tục bằng bản lưu cục bộ.', 'warning');
+          return true;
+        }
         return null;
       }
     }
@@ -11984,7 +12280,7 @@
     nurtureNatalTreasure() {
       const p = this.player;
       if (!p) return;
-      if (window.neonAuth?.getUser()) {
+      if (this.isServerGameplayActive()) {
         this.sendAuthoritativeCommand('nurture_natal_treasure').then(result => {
           const info = result.state?.character?.lastNatalNurture;
           sound.playBreakthrough();
@@ -12022,7 +12318,7 @@
       const p = this.player;
       if (!p) return;
       const chosenLaw = lawType || this._selectedLawType || p.lawType || 'thoi_gian';
-      if (window.neonAuth?.getUser()) {
+      if (this.isServerGameplayActive()) {
         this.sendAuthoritativeCommand('comprehend_law', { lawType: chosenLaw }).then(result => {
           const info = result.state?.character?.lastLawComprehend;
           const lawInfo = REALM_LAW_OPTIONS[info?.lawType || chosenLaw];
@@ -12076,7 +12372,7 @@
         '👑 TÁN ĐẠO TRỌNG TU (ĐẠI ĐẠO LUÂN HỒI)',
         'Đạo hữu muốn tán bỏ Đạo Tổ pháp tắc như Hàn Lập để chuyển tu lại từ đầu? Cảnh giới & tuổi sẽ về Luyện Khí Tầng 1 (giữ lại túi đồ, trang bị, Bản Mệnh Pháp Bảo) và nhận VĨNH VIỄN +25% toàn bộ thuộc tính & tốc độ tu luyện!',
         () => {
-          if (window.neonAuth?.getUser()) {
+          if (this.isServerGameplayActive()) {
             this.sendAuthoritativeCommand('scatter_dao_reincarnate').then(result => {
               const cycle = result.state?.character?.lastDaoReincarnation?.cycle || (p.reincarnationCount || 1);
               sound.playBreakthrough();
@@ -12319,7 +12615,7 @@
         return;
       }
 
-      if (window.neonAuth?.getUser()) {
+      if (this.isServerGameplayActive()) {
         this.setWorldFeedback(`🌿 Đang vận chuyển thần thức hái dược / khai khoáng tại 【${reg.name}】...`, 'info');
         this.sendAuthoritativeCommand('gather_resources', { regionIndex: regIdx, regionId: reg.id }).then(result => {
           const reward = result.state.character.lastGatherReward;
@@ -12859,7 +13155,7 @@
         this.travelToWorldRegion(region.id);
         return;
       }
-      if (window.neonAuth?.getUser()) {
+      if (this.isServerGameplayActive()) {
         this.sendAuthoritativeCommand('move_world_cell', { x, y }).then(() => {
           this.worldEncounter = null;
           this.addLog(`🧭 Máy chủ xác nhận đến ô [${x}, ${y}].`, 'system');
@@ -14096,11 +14392,18 @@
           window.neonAuth?.open?.();
           return;
         }
-        if (window.neonAuth?.getUser()) {
+        if (systems.isServerGameplayActive()) {
           systems.sendAuthoritativeCommand('heartbeat').then(() => {
             sound.playLoot();
             addLog('💾 Trạng thái nhân vật đã được xác nhận và lưu trên máy chủ Neon.', 'system');
           }).catch(error => addLog(`⚠️ Chưa xác nhận được lưu máy chủ: ${error.message}`, 'warning'));
+        } else if (window.neonAuth?.getUser()) {
+          systems.saveToLocalStorage(true);
+          sound.playLoot();
+          addLog('💾 Đã lưu tiến độ cục bộ! Đang đồng bộ lên máy chủ Neon...', 'system');
+          systems.syncCloudSnapshot().then(ok => {
+            if (ok) addLog('☁️ Đã đồng bộ bản lưu lên máy chủ Neon thành công.', 'system');
+          });
         } else {
           systems.saveToLocalStorage();
           sound.playLoot();
@@ -14168,11 +14471,19 @@
           window.neonAuth?.open?.();
           return;
         }
-        systems.sendAuthoritativeCommand('heartbeat').then(() => {
+        if (systems.isServerGameplayActive()) {
+          systems.sendAuthoritativeCommand('heartbeat').then(() => {
+            sound.playLoot();
+            systems.showAlert('Lưu Thành Công', 'Trạng thái nhân vật đã được xác nhận và lưu trên máy chủ Neon.');
+            mobileMenuModal.classList.add('hidden');
+          }).catch(error => addLog(`⚠️ Chưa xác nhận được lưu máy chủ: ${error.message}`, 'warning'));
+        } else {
+          systems.saveToLocalStorage(true);
           sound.playLoot();
-          systems.showAlert('Lưu Thành Công', 'Trạng thái nhân vật đã được xác nhận và lưu trên máy chủ Neon.');
           mobileMenuModal.classList.add('hidden');
-        }).catch(error => addLog(`⚠️ Chưa xác nhận được lưu máy chủ: ${error.message}`, 'warning'));
+          addLog('💾 Đã lưu tiến độ cục bộ! Đang đồng bộ lên máy chủ Neon...', 'system');
+          systems.syncCloudSnapshot();
+        }
       });
     }
 
@@ -14213,7 +14524,7 @@
           addLog('Linh Thạch không đủ để làm mới Phường Thị (cần 20 Linh Thạch)!', 'warning');
           return;
         }
-        if (window.neonAuth?.getUser()) {
+        if (systems.isServerGameplayActive()) {
           systems.refreshMarket(true, true);
           return;
         }
@@ -14222,6 +14533,7 @@
         systems.refreshMarket(true, false);
         addLog('Đã tiêu tốn 20 Linh Thạch làm mới hàng hóa Phường Thị!', 'system');
         systems.updateUI();
+        systems.saveToLocalStorage();
       });
     }
 
@@ -14487,7 +14799,8 @@
         systems.applyAuthoritativeState(result.state, true);
         modal.classList.add('hidden');
         document.body.classList.remove('auth-required');
-        systems.saveToLocalStorage();
+        systems.saveToLocalStorage(true);
+        systems.startLoops();
         systems.updateUI();
       } catch (error) {
         systems.addLog(`⚠️ Không thể tạo nhân vật trên máy chủ: ${error.message}`, 'danger');

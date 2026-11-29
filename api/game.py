@@ -21,8 +21,8 @@ class handler(BaseHTTPRequestHandler):
     def do_POST(self):
         try:
             size = int(self.headers.get('Content-Length', '0'))
-            if size <= 0 or size > 8192:
-                self._send_json(413, {'error': 'Command body must be between 1 and 8192 bytes.'})
+            if size <= 0 or size > 65536:
+                self._send_json(413, {'error': 'Command body must be between 1 and 65536 bytes.'})
                 return
             body = json.loads(self.rfile.read(size).decode('utf-8'))
         except (ValueError, UnicodeDecodeError, json.JSONDecodeError):

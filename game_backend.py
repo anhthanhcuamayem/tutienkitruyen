@@ -637,7 +637,7 @@ def apply_command(state, command):
     character = state['character']
     if character.get('dead') and command_type != 'reset_character':
         raise ValueError('This character has died. Reincarnate before continuing.')
-    if state.get('combat') and command_type not in {'combat_action', 'heartbeat'}:
+    if state.get('combat') and command_type not in {'combat_action', 'heartbeat', 'sync_snapshot'}:
         raise ValueError('Finish or flee the active battle before sending other gameplay commands.')
     if command_type in {'cultivate', 'heartbeat'}:
         now = int(time.time())
@@ -718,6 +718,129 @@ def apply_command(state, command):
         if int(character.get('teaBuffUntil') or 0) > now_ms:
             gain *= 2
         character['exp'] = min(max_exp, character['exp'] + gain)
+        return state
+
+    if command_type == 'sync_snapshot':
+        incoming = payload.get('character')
+        if not isinstance(incoming, dict):
+            raise ValueError('Invalid snapshot payload.')
+        realm_index = max(0, min(len(REALM_MAX_EXP) - 1, int(incoming.get('realmIndex', character.get('realmIndex', 0)) or 0)))
+        character['realmIndex'] = realm_index
+        max_exp = REALM_MAX_EXP[realm_index]
+        character['exp'] = max(0, min(max_exp, int(incoming.get('exp', character.get('exp', 0)) or 0)))
+
+        non_neg_int_fields = (
+            'timeCounter', 'cheatPoints', 'spiritStones', 'alchemyMasteryExp', 'forgeMasteryExp',
+            'natalTreasureLevel', 'lawThreads', 'reincarnationCount', 'tribulationSurvived',
+            'lastTribulationAge', 'sectContrib', 'sectContribTotal', 'sectPatrolKills',
+            'teaBuffUntil', 'bonusHp', 'bonusMp', 'bonusAtk', 'bonusDef', 'bonusSpd',
+            'bonusLifespan', 'clientSavedAt'
+        )
+        for field in non_neg_int_fields:
+            if field in incoming and incoming[field] is not None:
+                character[field] = max(0, int(incoming[field]))
+
+        for field, lo, hi in (
+            ('age', 16, 10**9),
+            ('month', 1, 12),
+            ('comprehension', 10, 10000),
+            ('skillMastery', 1, 9),
+            ('lastSignInYear', -1, 10**9),
+            ('sectSalaryClaimedYear', -1, 10**9),
+        ):
+            if field in incoming and incoming[field] is not None:
+                character[field] = max(lo, min(hi, int(incoming[field])))
+
+        for field, lo, hi in (
+            ('bonusCrit', 0.0, 1.0),
+            ('bonusLifeSteal', 0.0, 1.0),
+            ('daoTamBuff', 0.0, 0.2),
+        ):
+            if field in incoming and incoming[field] is not None:
+                character[field] = max(lo, min(hi, float(incoming[field])))
+
+        for field in ('dead', 'worldEncounterRewardClaimed'):
+            if field in incoming:
+                character[field] = bool(incoming[field])
+
+        if 'natalTreasureName' in incoming and isinstance(incoming['natalTreasureName'], str):
+            trimmed = incoming['natalTreasureName'].strip()[:40]
+            if trimmed:
+                character['natalTreasureName'] = trimmed
+
+        world_loc = incoming.get('worldLocation')
+        if isinstance(world_loc, str) and any(r['id'] == world_loc for r in WORLD_GATHER_REGIONS):
+            character['worldLocation'] = world_loc
+
+        sect_id = incoming.get('sectId')
+        if sect_id is None or (isinstance(sect_id, str) and sect_id in SECT_DATA):
+            character['sectId'] = sect_id
+
+        law_type = incoming.get('lawType')
+        if law_type is None or (isinstance(law_type, str) and law_type in IMMORTAL_LAW_TYPES):
+            character['lawType'] = law_type
+
+        if 'companionId' in incoming:
+            comp_id = incoming.get('companionId')
+            character['companionId'] = comp_id if isinstance(comp_id, str) and comp_id in COMPANION_BONUSES else None
+
+        if 'lastSectRank' in incoming:
+            character['lastSectRank'] = incoming.get('lastSectRank')
+
+        if 'activeTravelerId' in incoming:
+            t_id = incoming.get('activeTravelerId')
+            character['activeTravelerId'] = str(t_id)[:64] if isinstance(t_id, str) and t_id else None
+
+        for eq_field in ('equippedWeapon', 'equippedArmor', 'equippedArtifact'):
+            if eq_field in incoming:
+                item_id = incoming.get(eq_field)
+                character[eq_field] = item_id if isinstance(item_id, str) and item_id in ITEM_PRICES else None
+
+        if isinstance(incoming.get('inventory'), dict):
+            character['inventory'] = {
+                str(k): max(0, int(v))
+                for k, v in incoming['inventory'].items()
+                if isinstance(k, str) and k in ITEM_PRICES and isinstance(v, (int, float)) and int(v) > 0
+            }
+
+        if isinstance(incoming.get('marketStock'), dict):
+            character['marketStock'] = {
+                str(k): max(0, int(v))
+                for k, v in incoming['marketStock'].items()
+                if isinstance(k, str) and k in ITEM_PRICES and isinstance(v, (int, float))
+            }
+
+        for dict_field in (
+            'inventoryQuality', 'statItemUses', 'refineLevels', 'skillLevels',
+            'sectQuestKills', 'worldRelations', 'signedRegions', 'worldGridPosition'
+        ):
+            if dict_field in incoming and isinstance(incoming[dict_field], dict):
+                character[dict_field] = incoming[dict_field]
+
+        for list_field in ('knownSkillIds', 'equippedSkillIds', 'sectManualsBought', 'worldAlliances', 'worldMetTravelers'):
+            if list_field in incoming and isinstance(incoming[list_field], list):
+                character[list_field] = incoming[list_field][:200]
+
+        for opt_dict in ('worldFaction', 'worldResidence', 'sectSkill'):
+            if opt_dict in incoming and (incoming[opt_dict] is None or isinstance(incoming[opt_dict], dict)):
+                character[opt_dict] = incoming[opt_dict]
+
+        if isinstance(incoming.get('sectSkill'), dict) and incoming['sectSkill'].get('id'):
+            character['sectSkill'] = incoming['sectSkill']
+
+        server_max_hp = character_max_hp(character)
+        server_max_mp = character_max_mp(character)
+        character['maxHp'] = max(server_max_hp, int(incoming.get('maxHp', server_max_hp) or server_max_hp))
+        character['maxMp'] = max(server_max_mp, int(incoming.get('maxMp', server_max_mp) or server_max_mp))
+        character['curHp'] = max(0, min(character['maxHp'], int(incoming.get('curHp', character['maxHp']) or 0)))
+        character['curMp'] = max(0, min(character['maxMp'], int(incoming.get('curMp', character['maxMp']) or 0)))
+
+        now = int(time.time())
+        character['lastHeartbeatAt'] = now
+        character['lastCultivatedAt'] = now
+        if 'dungeon' in payload and (payload['dungeon'] is None or isinstance(payload['dungeon'], dict)):
+            state['dungeon'] = payload['dungeon']
+        state['combat'] = None
         return state
 
     if command_type == 'claim_sign_in':
