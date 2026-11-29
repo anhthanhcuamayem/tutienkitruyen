@@ -21,7 +21,15 @@
   function setStatus(message, type = '') {
     const status = $('auth-status');
     if (!status) return;
-    status.textContent = message || '';
+    if (!message) {
+      status.textContent = '';
+      status.className = 'auth-status';
+      return;
+    }
+    const prefixMap = { loading: '⏳ ', success: '✅ ', warning: '⚠️ ', error: '❌ ' };
+    const prefix = prefixMap[type] || '';
+    const hasIcon = /^(⏳|✅|⚠️|❌)/.test(message);
+    status.textContent = hasIcon ? message : `${prefix}${message}`;
     status.className = `auth-status ${type}`.trim();
   }
 
@@ -143,6 +151,7 @@
     if (loggedOut) loggedOut.classList.toggle('hidden', isAuthed);
     if (loggedIn) loggedIn.classList.toggle('hidden', !isAuthed);
     if (currentUser) {
+      setStatus('');
       if ($('auth-user-name')) $('auth-user-name').textContent = currentUser.name || 'Đạo hữu vô danh';
       if ($('auth-user-email')) $('auth-user-email').textContent = currentUser.email || '';
       if ($('auth-session-status')) $('auth-session-status').textContent = 'Phiên Neon Auth đang hoạt động.';
@@ -211,6 +220,7 @@
     signinTab?.setAttribute('aria-selected', isSignin ? 'true' : 'false');
     signupTab?.setAttribute('aria-selected', isSignup ? 'true' : 'false');
 
+    $('auth-intro-text')?.classList.toggle('hidden', isForgot);
     $('auth-form')?.classList.toggle('hidden', isForgot);
     $('auth-forgot-section')?.classList.toggle('hidden', !isForgot);
     $('auth-name-field')?.classList.toggle('hidden', !isSignup);

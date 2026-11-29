@@ -1234,8 +1234,10 @@
         <button id="btn-auth-close" class="modal-close-btn" type="button" aria-label="Đóng bảng tài khoản" title="Đóng">&times;</button>
       </div>
 
+      <div id="auth-status" class="auth-status" role="status" aria-live="polite"></div>
+
       <div id="auth-logged-out" class="auth-content">
-        <div class="auth-intro">Đăng nhập để bảo vệ căn cơ nhân vật trên máy chủ và tiếp tục hành trình tiên đồ từ mọi thiết bị.</div>
+        <div id="auth-intro-text" class="auth-intro">Đăng nhập để bảo vệ căn cơ nhân vật trên máy chủ và tiếp tục hành trình tiên đồ từ mọi thiết bị.</div>
 
         <div class="auth-mode-tabs" role="tablist" aria-label="Chế độ tài khoản">
           <button id="btn-auth-signin-mode" class="auth-mode-btn active" type="button" role="tab" aria-selected="true">Đăng nhập</button>
@@ -1308,7 +1310,6 @@
           </div>
         </div>
 
-        <div id="auth-status" class="auth-status" role="status" aria-live="polite"></div>
         <div class="auth-note">Phiên đăng nhập &amp; dữ liệu nhân vật được xác thực bảo mật qua máy chủ Neon Auth.</div>
       </div>
 
