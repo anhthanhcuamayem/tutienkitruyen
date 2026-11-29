@@ -2138,8 +2138,30 @@ def handle_game_request(method, headers, body=None):
                         updated_at = NOW()
                 ''', (user_id, json.dumps(next_state), next_revision))
                 result = {'state': next_state, 'revision': next_revision}
+                command_type = command.get('type')
+                receipt_payload = (
+                    {'revision': next_revision, 'synced': True}
+                    if command_type == 'sync_snapshot'
+                    else result
+                )
+                cur.execute(
+                    '''
+                    DELETE FROM game_command_receipts
+                    WHERE user_id = %s
+                      AND (
+                        created_at < NOW() - INTERVAL '5 minutes'
+                        OR command_id IN (
+                          SELECT command_id FROM game_command_receipts
+                          WHERE user_id = %s
+                          ORDER BY created_at DESC
+                          OFFSET 19
+                        )
+                      )
+                    ''',
+                    (user_id, user_id),
+                )
                 cur.execute('INSERT INTO game_command_receipts (user_id, command_id, result) VALUES (%s, %s, %s::jsonb)',
-                            (user_id, command_id, json.dumps(result)))
+                            (user_id, command_id, json.dumps(receipt_payload)))
         return 200, result
     except ValueError as exc:
         return error(400, str(exc))
