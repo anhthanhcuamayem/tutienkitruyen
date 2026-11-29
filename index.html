@@ -633,6 +633,7 @@
                 <button id="btn-gather-resources" type="button" class="pixel-btn btn-outline-emerald">🌿 Hái Dược &amp; Khai Khoáng</button>
                 <button id="btn-enter-dungeon" type="button" class="pixel-btn btn-outline-amber">⚡ Tiến Vào Bí Cảnh Động Phủ (5 Tầng)</button>
               </div>
+              <div id="world-action-feedback" class="world-action-feedback hidden" role="status" aria-live="polite"></div>
 
               <!-- Roguelike 5-Floor DAG Node Graph Container -->
               <div id="dungeon-container" class="dungeon-container hidden">
@@ -1266,11 +1267,23 @@
         <div id="auth-forgot-section" class="auth-forgot-section hidden">
           <div class="auth-forgot-header">
             <span class="auth-forgot-title">🔑 KHÔI PHỤC MẬT KHẨU</span>
-            <button id="btn-auth-back-signin" class="auth-back-link" type="button">← Quay lại Đăng nhập</button>
+            <button id="btn-auth-back-signin" class="auth-back-link" type="button">← Quay lại</button>
+          </div>
+
+          <div class="auth-stepper" aria-label="Tiến trình khôi phục mật khẩu">
+            <div id="forgot-step-pill-1" class="auth-step-pill active">
+              <span class="step-num">1</span>
+              <span>Gửi OTP Email</span>
+            </div>
+            <div class="auth-step-line" aria-hidden="true"></div>
+            <div id="forgot-step-pill-2" class="auth-step-pill">
+              <span class="step-num">2</span>
+              <span>Nhập OTP &amp; Đổi MK</span>
+            </div>
           </div>
 
           <form id="auth-forgot-email-form" class="auth-forgot-form">
-            <div class="auth-forgot-help">Nhập email đã đăng ký để nhận mã xác minh OTP đặt lại mật khẩu mới.</div>
+            <div class="auth-forgot-help">Nhập email đã đăng ký để nhận mã xác minh 6 số đặt lại mật khẩu mới.</div>
             <label class="auth-field">
               <span>Email tài khoản</span>
               <input id="auth-forgot-email" type="email" autocomplete="email" required placeholder="dao-huu@example.com">
@@ -1280,34 +1293,59 @@
           </form>
 
           <form id="auth-forgot-reset-form" class="auth-forgot-form hidden">
-            <div id="auth-forgot-sent-note" class="auth-forgot-help">Nhập mã OTP trong email (kiểm tra cả mục Thư rác/Spam) và đặt mật khẩu mới.</div>
-            <label class="auth-field">
-              <span>Mã xác minh (OTP)</span>
-              <input id="auth-reset-otp" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="10" required placeholder="Ví dụ: 123456">
-            </label>
-            <label class="auth-field">
-              <span>Mật khẩu mới</span>
-              <input id="auth-reset-password" type="password" autocomplete="new-password" minlength="8" required placeholder="Ít nhất 8 ký tự">
-            </label>
-            <label class="auth-field">
-              <span>Xác nhận mật khẩu mới</span>
-              <input id="auth-reset-password-confirm" type="password" autocomplete="new-password" minlength="8" required placeholder="Nhập lại mật khẩu mới">
-            </label>
+            <div id="auth-forgot-sent-note" class="auth-otp-target-pill">📩 Kiểm tra hộp thư (kể cả Spam) để lấy mã 6 số</div>
+            <div class="auth-field">
+              <div class="auth-otp-label-row">
+                <span>Mã xác minh OTP (6 chữ số)</span>
+                <button id="btn-auth-clear-otp" class="auth-mini-link" type="button">Xóa mã</button>
+              </div>
+              <div class="otp-pin-grid" data-otp-grid="auth-reset-otp" role="group" aria-label="Nhập 6 chữ số mã OTP">
+                <input class="otp-pin-box" type="text" inputmode="numeric" maxlength="1" autocomplete="one-time-code" aria-label="Số OTP thứ 1">
+                <input class="otp-pin-box" type="text" inputmode="numeric" maxlength="1" aria-label="Số OTP thứ 2">
+                <input class="otp-pin-box" type="text" inputmode="numeric" maxlength="1" aria-label="Số OTP thứ 3">
+                <input class="otp-pin-box" type="text" inputmode="numeric" maxlength="1" aria-label="Số OTP thứ 4">
+                <input class="otp-pin-box" type="text" inputmode="numeric" maxlength="1" aria-label="Số OTP thứ 5">
+                <input class="otp-pin-box" type="text" inputmode="numeric" maxlength="1" aria-label="Số OTP thứ 6">
+              </div>
+              <input id="auth-reset-otp" class="otp-backing-input" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="10" tabindex="-1" aria-hidden="true">
+            </div>
+            <div class="auth-password-pair">
+              <label class="auth-field">
+                <span>Mật khẩu mới</span>
+                <div class="auth-input-wrap">
+                  <input id="auth-reset-password" type="password" autocomplete="new-password" minlength="8" required placeholder="Ít nhất 8 ký tự">
+                  <button type="button" class="auth-eye-btn" data-toggle-pw="auth-reset-password" aria-label="Hiện hoặc ẩn mật khẩu">👁️</button>
+                </div>
+              </label>
+              <label class="auth-field">
+                <span>Xác nhận mật khẩu</span>
+                <div class="auth-input-wrap">
+                  <input id="auth-reset-password-confirm" type="password" autocomplete="new-password" minlength="8" required placeholder="Nhập lại mật khẩu">
+                  <button type="button" class="auth-eye-btn" data-toggle-pw="auth-reset-password-confirm" aria-label="Hiện hoặc ẩn xác nhận mật khẩu">👁️</button>
+                </div>
+              </label>
+            </div>
             <button id="btn-auth-reset-submit" class="pixel-btn primary-btn auth-submit-btn" type="submit">🔓 Xác nhận đổi mật khẩu</button>
             <div class="auth-resend-row">
-              <button id="btn-auth-change-reset-email" class="auth-back-link" type="button">← Đổi email</button>
-              <button id="btn-auth-resend-reset-otp" class="auth-text-link" type="button">Gửi lại mã OTP</button>
+              <button id="btn-auth-change-reset-email" class="auth-pill-action" type="button">← Đổi email</button>
+              <button id="btn-auth-resend-reset-otp" class="auth-pill-action cyan" type="button">🔄 Gửi lại mã OTP</button>
             </div>
           </form>
         </div>
 
         <div id="auth-verify-section" class="auth-verify-section hidden">
-          <div class="auth-verify-title">📨 XÁC MINH EMAIL</div>
-          <div class="auth-verify-help">Nhập mã đã được gửi đến email để hoàn tất đăng ký.</div>
-          <div class="auth-verify-row">
-            <input id="auth-otp" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="Mã xác minh">
-            <button id="btn-auth-verify" class="pixel-btn primary-btn" type="button">Xác minh</button>
+          <div class="auth-verify-title">📨 XÁC MINH EMAIL ĐĂNG KÝ</div>
+          <div class="auth-verify-help">Nhập mã 6 số đã gửi đến email của đạo hữu để kích hoạt tài khoản.</div>
+          <div class="otp-pin-grid" data-otp-grid="auth-otp" role="group" aria-label="Nhập 6 chữ số xác minh email">
+            <input class="otp-pin-box" type="text" inputmode="numeric" maxlength="1" autocomplete="one-time-code" aria-label="Số xác minh 1">
+            <input class="otp-pin-box" type="text" inputmode="numeric" maxlength="1" aria-label="Số xác minh 2">
+            <input class="otp-pin-box" type="text" inputmode="numeric" maxlength="1" aria-label="Số xác minh 3">
+            <input class="otp-pin-box" type="text" inputmode="numeric" maxlength="1" aria-label="Số xác minh 4">
+            <input class="otp-pin-box" type="text" inputmode="numeric" maxlength="1" aria-label="Số xác minh 5">
+            <input class="otp-pin-box" type="text" inputmode="numeric" maxlength="1" aria-label="Số xác minh 6">
           </div>
+          <input id="auth-otp" class="otp-backing-input" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="8" tabindex="-1" aria-hidden="true">
+          <button id="btn-auth-verify" class="pixel-btn primary-btn auth-submit-btn" type="button" style="margin-top: 10px;">✨ Xác minh &amp; Kích hoạt</button>
         </div>
 
         <div class="auth-note">Phiên đăng nhập &amp; dữ liệu nhân vật được xác thực bảo mật qua máy chủ Neon Auth.</div>

@@ -169,7 +169,7 @@
     const resendBtn = $('btn-auth-resend-reset-otp');
     if (resendBtn) {
       resendBtn.disabled = false;
-      resendBtn.textContent = 'Gửi lại mã OTP';
+      resendBtn.textContent = '🔄 Gửi lại mã OTP';
     }
   }
 
@@ -194,17 +194,121 @@
     }, 1000);
   }
 
+  function syncOtpBoxesFromValue(targetId, value) {
+    const grid = document.querySelector(`[data-otp-grid="${targetId}"]`);
+    if (!grid) return;
+    const digits = String(value || '').replace(/\D/g, '').slice(0, 6);
+    const boxes = Array.from(grid.querySelectorAll('.otp-pin-box'));
+    boxes.forEach((box, idx) => {
+      box.value = digits[idx] || '';
+      box.classList.toggle('filled', Boolean(box.value));
+    });
+  }
+
+  function setOtpValue(targetId, value) {
+    const clean = String(value || '').replace(/\s+/g, '').slice(0, 8);
+    const backing = $(targetId);
+    if (backing) backing.value = clean;
+    syncOtpBoxesFromValue(targetId, clean);
+  }
+
+  function initOtpGrids() {
+    document.querySelectorAll('[data-otp-grid]').forEach(grid => {
+      const targetId = grid.getAttribute('data-otp-grid');
+      const boxes = Array.from(grid.querySelectorAll('.otp-pin-box'));
+      const syncToBacking = () => {
+        const joined = boxes.map(b => b.value.trim()).join('');
+        const backing = $(targetId);
+        if (backing) backing.value = joined;
+        boxes.forEach(b => b.classList.toggle('filled', Boolean(b.value)));
+        return joined;
+      };
+
+      boxes.forEach((box, index) => {
+        box.addEventListener('input', () => {
+          const digits = box.value.replace(/\D/g, '');
+          if (digits.length > 1) {
+            setOtpValue(targetId, digits);
+            const focusIdx = Math.min(boxes.length - 1, digits.length);
+            boxes[focusIdx]?.focus();
+            return;
+          }
+          box.value = digits.slice(0, 1);
+          const joined = syncToBacking();
+          if (box.value && index < boxes.length - 1) {
+            boxes[index + 1]?.focus();
+          } else if (joined.length === 6 && targetId === 'auth-reset-otp') {
+            $('auth-reset-password')?.focus();
+          }
+        });
+
+        box.addEventListener('keydown', event => {
+          if (event.key === 'Backspace' && !box.value && index > 0) {
+            event.preventDefault();
+            boxes[index - 1].value = '';
+            syncToBacking();
+            boxes[index - 1]?.focus();
+          } else if (event.key === 'ArrowLeft' && index > 0) {
+            event.preventDefault();
+            boxes[index - 1]?.focus();
+          } else if (event.key === 'ArrowRight' && index < boxes.length - 1) {
+            event.preventDefault();
+            boxes[index + 1]?.focus();
+          }
+        });
+
+        box.addEventListener('paste', event => {
+          const pasted = (event.clipboardData || window.clipboardData)?.getData('text') || '';
+          const digits = pasted.replace(/\D/g, '');
+          if (!digits) return;
+          event.preventDefault();
+          setOtpValue(targetId, digits);
+          if (digits.length >= 6 && targetId === 'auth-reset-otp') {
+            $('auth-reset-password')?.focus();
+          } else {
+            boxes[Math.min(boxes.length - 1, digits.length)]?.focus();
+          }
+        });
+      });
+    });
+
+    document.querySelectorAll('[data-toggle-pw]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const input = $(btn.getAttribute('data-toggle-pw'));
+        if (!input) return;
+        const nextType = input.type === 'password' ? 'text' : 'password';
+        input.type = nextType;
+        btn.textContent = nextType === 'text' ? '🙈' : '👁️';
+      });
+    });
+  }
+
   function showForgotStep(step) {
     const isResetStep = step === 'reset';
     $('auth-forgot-email-form')?.classList.toggle('hidden', isResetStep);
     $('auth-forgot-reset-form')?.classList.toggle('hidden', !isResetStep);
+    const pill1 = $('forgot-step-pill-1');
+    const pill2 = $('forgot-step-pill-2');
+    if (pill1) {
+      pill1.classList.toggle('active', !isResetStep);
+      pill1.classList.toggle('done', isResetStep);
+    }
+    if (pill2) {
+      pill2.classList.toggle('active', isResetStep);
+      pill2.classList.remove('done');
+    }
     const noteEl = $('auth-forgot-sent-note');
     if (isResetStep && noteEl) {
       const targetEmail = pendingResetEmail || $('auth-forgot-email')?.value.trim() || 'email của bạn';
-      noteEl.textContent = `Nhập mã OTP đã gửi tới ${targetEmail} (kiểm tra cả mục Thư rác/Spam) và đặt mật khẩu mới.`;
+      noteEl.textContent = `📩 Đã gửi mã 6 số tới ${targetEmail} (kiểm tra cả Thư rác/Spam)`;
     }
-    if (isResetStep) $('auth-reset-otp')?.focus();
-    else $('auth-forgot-email')?.focus();
+    if (isResetStep) {
+      const firstBox = document.querySelector('[data-otp-grid="auth-reset-otp"] .otp-pin-box');
+      if (firstBox) firstBox.focus();
+      else $('auth-reset-otp')?.focus();
+    } else {
+      $('auth-forgot-email')?.focus();
+    }
   }
 
   function setMode(mode) {
@@ -239,7 +343,7 @@
       if (forgotEmailInput && !forgotEmailInput.value.trim() && signInEmail) {
         forgotEmailInput.value = signInEmail;
       }
-      if ($('auth-reset-otp')) $('auth-reset-otp').value = '';
+      setOtpValue('auth-reset-otp', '');
       if ($('auth-reset-password')) $('auth-reset-password').value = '';
       if ($('auth-reset-password-confirm')) $('auth-reset-password-confirm').value = '';
       showForgotStep('email');
@@ -382,9 +486,12 @@
       showForgotStep('email');
       return;
     }
-    if (!otp) {
-      setStatus('Vui lòng nhập mã OTP đã gửi về email.', 'error');
-      $('auth-reset-otp')?.focus();
+    if (!otp || otp.length < 4) {
+      setStatus('Vui lòng nhập đầy đủ mã OTP đã gửi về email.', 'error');
+      const targetBox = Array.from(document.querySelectorAll('[data-otp-grid="auth-reset-otp"] .otp-pin-box')).find(b => !b.value)
+        || document.querySelector('[data-otp-grid="auth-reset-otp"] .otp-pin-box');
+      if (targetBox) targetBox.focus();
+      else $('auth-reset-otp')?.focus();
       return;
     }
     if (newPassword.length < 8) {
@@ -412,7 +519,7 @@
       });
       pendingResetEmail = '';
       stopResetCooldown();
-      if ($('auth-reset-otp')) $('auth-reset-otp').value = '';
+      setOtpValue('auth-reset-otp', '');
       if ($('auth-reset-password')) $('auth-reset-password').value = '';
       if ($('auth-reset-password-confirm')) $('auth-reset-password-confirm').value = '';
       setMode('signin');
@@ -484,6 +591,11 @@
     $('btn-auth-signup-mode')?.addEventListener('click', () => setMode('signup'));
     $('btn-auth-forgot-mode')?.addEventListener('click', () => setMode('forgot'));
     $('btn-auth-back-signin')?.addEventListener('click', () => setMode('signin'));
+    $('btn-auth-clear-otp')?.addEventListener('click', () => {
+      setOtpValue('auth-reset-otp', '');
+      document.querySelector('[data-otp-grid="auth-reset-otp"] .otp-pin-box')?.focus();
+    });
+    initOtpGrids();
     $('btn-auth-change-reset-email')?.addEventListener('click', () => {
       setStatus('');
       showForgotStep('email');

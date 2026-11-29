@@ -468,6 +468,30 @@ def error(status, message):
     return status, {'error': message}
 
 
+def _resolve_unlocked_region(character, payload, sync_location=True):
+    """Resolve and validate the target region from payload or character location."""
+    region_id = payload.get('regionId')
+    region_index = payload.get('regionIndex')
+    region = None
+    if region_id:
+        region = next((item for item in WORLD_GATHER_REGIONS if item['id'] == region_id), None)
+    elif region_index is not None:
+        if isinstance(region_index, bool) or not isinstance(region_index, int) or not (0 <= region_index < len(WORLD_GATHER_REGIONS)):
+            raise ValueError('Unknown region.')
+        region = WORLD_GATHER_REGIONS[region_index]
+    else:
+        current_id = character.get('worldLocation', 'region_1')
+        region = next((item for item in WORLD_GATHER_REGIONS if item['id'] == current_id), WORLD_GATHER_REGIONS[0])
+    if not region:
+        raise ValueError('Unknown region.')
+    if int(character.get('realmIndex', 0)) < region['reqRealm']:
+        raise ValueError('This region requires a higher cultivation realm.')
+    if sync_location:
+        character['worldLocation'] = region['id']
+        character['worldGridPosition'] = {'x': region['x'], 'y': region['y']}
+    return region, WORLD_GATHER_REGIONS.index(region)
+
+
 def apply_command(state, command):
     """Apply only server-defined command types; arbitrary state patches are rejected."""
     command_type = command.get('type')
@@ -651,7 +675,7 @@ def apply_command(state, command):
             return state
         realm_index = character['realmIndex']
         max_exp = REALM_MAX_EXP[realm_index]
-        base_rate = max(1, int((max_exp ** 0.5) * 0.08))
+        base_rate = max(2, int((max_exp ** 0.5) * 0.28))
         rate = base_rate * character['comprehension'] / 100 * ROOT_SPEED[character['root']]
         rate *= 1 + PHYSIQUE_EXP_BONUS[character['physique']]
         if 22 <= realm_index <= 25:
@@ -676,14 +700,14 @@ def apply_command(state, command):
     if command_type == 'gather_qi':
         now_ms = int(time.time() * 1000)
         previous_ms = character.get('lastGatherAt')
-        if previous_ms is not None and now_ms - int(previous_ms) < 1000:
+        if previous_ms is not None and now_ms - int(previous_ms) < 500:
             raise ValueError('Gather Qi is still on cooldown.')
         character['lastGatherAt'] = now_ms
         realm_index = character['realmIndex']
         max_exp = REALM_MAX_EXP[realm_index]
         if character['exp'] >= max_exp:
             raise ValueError('Cultivation is at the realm breakthrough limit.')
-        gain = max(2, int((max_exp ** 0.5) * 0.18 * (character['comprehension'] / 100)))
+        gain = max(5, int((max_exp ** 0.5) * 0.60 * (character['comprehension'] / 100)))
         if int(character.get('teaBuffUntil') or 0) > now_ms:
             gain *= 2
         character['exp'] = min(max_exp, character['exp'] + gain)
@@ -1108,16 +1132,13 @@ def apply_command(state, command):
         return state
 
     if command_type == 'explore_region':
-        region_id = character.get('worldLocation', 'region_1')
-        region = next((item for item in WORLD_GATHER_REGIONS if item['id'] == region_id), None)
-        if not region:
-            raise ValueError('Unknown current region.')
-        if int(character['realmIndex']) < region['reqRealm']:
-            raise ValueError('This region requires a higher cultivation realm.')
-        now = int(time.time())
-        if now - int(character.get('lastExploreAt') or 0) < 1:
+        region, _ = _resolve_unlocked_region(character, payload, sync_location=True)
+        region_id = region['id']
+        now_ms = int(time.time() * 1000)
+        if now_ms - int(character.get('lastExploreAtMs') or 0) < 400:
             raise ValueError('Exploration is still on cooldown.')
-        character['lastExploreAt'] = now
+        character['lastExploreAtMs'] = now_ms
+        character['lastExploreAt'] = now_ms // 1000
         rng = secrets.SystemRandom()
         result = {'regionId': region_id, 'outcome': None}
         character['activeEventId'] = None
@@ -1462,14 +1483,7 @@ def apply_command(state, command):
         return state
 
     if command_type == 'gather_resources':
-        region_index = payload.get('regionIndex')
-        if not isinstance(region_index, int) or not 0 <= region_index < len(WORLD_GATHER_REGIONS):
-            raise ValueError('Unknown gathering region.')
-        region = WORLD_GATHER_REGIONS[region_index]
-        if character['realmIndex'] < region['reqRealm']:
-            raise ValueError('This region requires a higher cultivation realm.')
-        if character.get('worldLocation', 'region_1') != region['id']:
-            raise ValueError('Travel to this region before gathering resources there.')
+        region, region_index = _resolve_unlocked_region(character, payload, sync_location=True)
         if character.get('curMp', 0) < 15:
             raise ValueError('Not enough server-authoritative spirit power.')
         character['curMp'] -= 15
@@ -1560,7 +1574,7 @@ def apply_command(state, command):
             character['curHp'] = character['maxHp']
             character['curMp'] = character['maxMp']
         else:
-            character['exp'] = int(character['exp'] * 0.6)
+            character['exp'] = int(character['exp'] * 0.8)
             if character['perk'] != 'breakthrough_guard':
                 character['curHp'] = max(1, int(character.get('curHp', 150) * 0.3))
         character['lastBreakthrough'] = {

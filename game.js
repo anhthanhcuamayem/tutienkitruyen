@@ -2389,9 +2389,9 @@
   // Cân bằng tiến độ: tốc độ hấp thu tăng chậm hơn so với ngưỡng đột phá,
   // còn Tụ Linh chủ động vẫn hữu ích nhưng không thể đẩy cấp quá nhanh.
   const CULTIVATION_BALANCE = Object.freeze({
-    passiveRate: 0.08,
-    activeGatherRate: 0.18,
-    activeGatherCooldownMs: 1000
+    passiveRate: 0.28,
+    activeGatherRate: 0.60,
+    activeGatherCooldownMs: 500
   });
 
   // ==========================================================================
@@ -8185,7 +8185,7 @@
       const baseRealm = REALMS[p.realmIndex] || REALMS[REALMS.length - 1];
       if (p.exp >= baseRealm.maxExp) return;
 
-      const baseExpPerSec = Math.max(1, Math.floor(Math.sqrt(baseRealm.maxExp) * CULTIVATION_BALANCE.passiveRate));
+      const baseExpPerSec = Math.max(2, Math.floor(Math.sqrt(baseRealm.maxExp) * CULTIVATION_BALANCE.passiveRate));
       let expGain = baseExpPerSec * (p.comprehension / 100);
       if (p.spiritualRoot && p.spiritualRoot.speedMod) expGain *= p.spiritualRoot.speedMod;
       if (p.physique && p.physique.expBonus) expGain *= (1 + p.physique.expBonus);
@@ -8294,7 +8294,7 @@
         });
         return;
       }
-      let gain = Math.max(2, Math.floor(Math.sqrt(baseRealm.maxExp) * CULTIVATION_BALANCE.activeGatherRate * (p.comprehension / 100)));
+      let gain = Math.max(5, Math.floor(Math.sqrt(baseRealm.maxExp) * CULTIVATION_BALANCE.activeGatherRate * (p.comprehension / 100)));
       if (p.teaBuffUntil && Date.now() < p.teaBuffUntil) {
         gain *= 2;
       }
@@ -8349,7 +8349,7 @@
         this.renderer.setScene(SCENES.TRIBULATION);
         this.addLog(`⚡ CỬU THIÊN THẦN LÔI HẠNG GIÁNG! Đạo hữu dẫn động Thiên Kiếp đột phá 【${realm.major}】!`, 'danger');
         sound.playThunder();
-        setTimeout(finishBreakthrough, 3500);
+        setTimeout(finishBreakthrough, 1500);
       } else {
         finishBreakthrough();
       }
@@ -8445,14 +8445,14 @@
         this.renderer.spawnHeartDemonSmoke(320, 200, 35);
         this.renderer.triggerShake(16, 8);
 
-        p.exp = Math.floor(oldExp * 0.6);
+        p.exp = Math.floor(oldExp * 0.8);
         const savedByCheat = !!(p.cheatPerk && p.cheatPerk.id === 'breakthrough_guard');
 
         if (savedByCheat) {
           this.addLog(`💔 Đột phá thất bại! May nhờ có 【Thiên Đạo Hộ Thể】 bảo hộ chân nguyên, miễn trừ tâm ma phản phệ!`, 'system');
         } else {
           if (!serverConfirmed) p.curHp = Math.max(1, Math.floor(p.curHp * 0.3));
-          this.addLog(`💀 Đột phá thất bại! Bị lôi kiếp cùng tâm ma phản phệ, thổ huyết trọng thương, mất đi 40% tu vi!`, 'danger');
+          this.addLog(`💀 Đột phá thất bại! Bị lôi kiếp cùng tâm ma phản phệ, thổ huyết trọng thương, mất đi 20% tu vi!`, 'danger');
         }
 
         this.showBreakthroughModal({
@@ -9056,59 +9056,135 @@
       modal.classList.remove('hidden');
     }
 
-    exploreWorld() {
+    setWorldFeedback(message, tone = 'info') {
+      if (typeof document === 'undefined') return;
+      const feedbackEl = document.getElementById('world-action-feedback');
+      if (!feedbackEl) return;
+      feedbackEl.textContent = String(message || '');
+      feedbackEl.className = `world-action-feedback is-${tone}`;
+    }
+
+    resumeServerCombatIfAny(state = this.serverState) {
+      const serverCombat = state?.combat;
+      if (!serverCombat || !this.combatEngine || this.combatEngine.inCombat) return false;
+      const baseMon = MONSTERS[serverCombat.monsterId];
+      if (!baseMon) return false;
+      const monster = JSON.parse(JSON.stringify(baseMon));
+      let onCombatEnd = null;
+      const dNodeId = serverCombat.dungeonNodeId;
+      if (dNodeId && state.dungeon?.nodes) {
+        const dNode = state.dungeon.nodes.find(n => n.id === dNodeId);
+        if (dNode?.type === 'elite') monster.name = `[Tinh Anh] ${monster.name}`;
+        if (dNode?.type === 'boss') monster.name = `👑 [THỦ LĨNH] ${monster.name}`;
+        onCombatEnd = () => {
+          this.renderDungeonMapUI();
+          this.updateUI();
+        };
+      }
+      this.combatEngine.startCombat(this.player, monster, onCombatEnd, true, serverCombat);
+      return true;
+    }
+
+    formatServerActionError(error) {
+      const raw = String(error?.message || error || 'Lỗi máy chủ không xác định.');
+      if (/active battle/i.test(raw)) {
+        const resumed = this.resumeServerCombatIfAny();
+        return resumed
+          ? '⚔️ Đạo hữu đang có trận chiến chưa kết thúc! Đã mở lại giao diện Chiến Đấu.'
+          : '⚔️ Đạo hữu đang có trận chiến chưa kết thúc trên máy chủ! Hãy vào tab Chiến Đấu để đánh tiếp hoặc rút lui.';
+      }
+      if (/spirit power/i.test(raw)) {
+        return '⚠️ Linh Lực không đủ (cần 15 Linh Lực) để phát động thần thức! Hãy đả tọa hồi phục hoặc uống đan.';
+      }
+      if (/higher cultivation realm/i.test(raw)) {
+        return '⚠️ Cảnh giới hiện tại chưa đủ để đặt chân hoặc thu thập tài nguyên tại vùng đất này!';
+      }
+      if (/cooldown/i.test(raw)) {
+        return '⏳ Thao tác quá nhanh, đang hồi chiêu ngắn. Đợi nửa giây rồi thử lại!';
+      }
+      if (/Travel to this region/i.test(raw)) {
+        return '🧭 Hãy chọn khu vực đã mở khóa để truyền tống tới trước khi thao tác!';
+      }
+      return raw;
+    }
+
+    exploreWorld(preferredRegion = null) {
       if (!this.player) return;
       const p = this.player;
+      const selectReg = typeof document !== 'undefined' ? document.getElementById('select-region') : null;
+      const selectedRegion = selectReg ? WORLD_REGIONS[Number(selectReg.value || 0)] : null;
+      const targetRegion = preferredRegion || selectedRegion || this.currentRegion || WORLD_REGIONS[0];
+      this.currentRegion = targetRegion;
 
-      if (p.realmIndex < this.currentRegion.reqRealmIndex) {
-        const reqRealm = REALMS[this.currentRegion.reqRealmIndex];
-        this.addLog(`Vùng đất 【${this.currentRegion.name}】 hung hiểm dị thường! Cần đạt cảnh giới 【${reqRealm.name}】 mới được vào!`, 'warning');
+      if (p.realmIndex < targetRegion.reqRealmIndex) {
+        const reqRealm = REALMS[targetRegion.reqRealmIndex];
+        const msg = `⚠️ Vùng đất 【${targetRegion.name}】 hung hiểm dị thường! Cần đạt cảnh giới 【${reqRealm.name}】 mới được vào!`;
+        this.setWorldFeedback(msg, 'warning');
+        this.addLog(msg, 'warning');
+        return;
+      }
+
+      if (this.combatEngine && this.combatEngine.inCombat && this.combatEngine.player === p) {
+        const msg = '⚔️ Đang trong giao chiến! Hãy hoàn thành hoặc rút lui trước khi tiếp tục du ngoạn.';
+        this.setWorldFeedback(msg, 'warning');
+        this.addLog(msg, 'warning');
+        if (typeof switchTab === 'function') switchTab('tab-combat');
         return;
       }
 
       if (window.neonAuth?.getUser()) {
-        this.sendAuthoritativeCommand('explore_region').then(result => {
+        this.setWorldFeedback(`🧭 Đang du ngoạn tại 【${targetRegion.name}】...`, 'info');
+        this.sendAuthoritativeCommand('explore_region', { regionId: targetRegion.id }).then(result => {
           const encounter = result.state?.character?.lastExplore;
           if (!encounter) throw new Error('Máy chủ không trả kết quả khám phá.');
           if (encounter.discoveryStones) {
             sound.playCheatSystem();
-            this.addLog(`🌀 [Kim Thủ Chỉ] Server thưởng lần đầu khám phá 【${this.currentRegion.name}】: +${encounter.discoveryStones} Linh Thạch!`, 'system');
+            this.addLog(`🌀 [Kim Thủ Chỉ] Server thưởng lần đầu khám phá 【${targetRegion.name}】: +${encounter.discoveryStones} Linh Thạch!`, 'system');
           }
           if (encounter.outcome === 'combat') {
             const monster = MONSTERS[encounter.monsterId];
             if (!monster || !this.combatEngine) throw new Error('Máy chủ trả về yêu thú không hợp lệ.');
+            this.setWorldFeedback(`⚔️ Chạm trán yêu thú 【${monster.name}】 tại 【${targetRegion.name}】!`, 'warning');
             this.combatEngine.startCombat(this.player, monster);
           } else if (encounter.outcome === 'event') {
             const event = RANDOM_EVENTS.find(entry => entry.id === encounter.eventId);
             if (!event) throw new Error('Máy chủ trả về kỳ ngộ không hợp lệ.');
+            this.setWorldFeedback(`✨ Gặp kỳ ngộ 【${event.title}】 tại 【${targetRegion.name}】!`, 'info');
             this.showEventModal(event);
           } else if (encounter.outcome === 'loot') {
             sound.playLoot();
             const item = ITEMS[encounter.itemId];
-            this.addLog(`🌿 Server xác nhận tìm thấy 【${item?.name || encounter.itemId}】 x${encounter.quantity}, +${encounter.spiritStones} Linh Thạch.`, 'loot');
+            const msg = `🌿 Du ngoạn 【${targetRegion.name}】 thu được 【${item?.name || encounter.itemId}】 x${encounter.quantity} và +${encounter.spiritStones} Linh Thạch!`;
+            this.setWorldFeedback(msg, 'success');
+            this.addLog(msg, 'loot');
           }
           this.updateUI();
           this.renderInventoryUI();
-        }).catch(error => this.addLog(`⚠️ Máy chủ từ chối khám phá: ${error.message}`, 'warning'));
+        }).catch(error => {
+          const msg = this.formatServerActionError(error);
+          this.setWorldFeedback(msg, 'warning');
+          this.addLog(`⚠️ Không thể du ngoạn: ${msg}`, 'warning');
+        });
         return;
       }
 
       if (p.cheatCore && p.cheatCore.id === 'signin') {
-        if (!p.signedRegions[this.currentRegion.id]) {
-          p.signedRegions[this.currentRegion.id] = true;
-          const rewardStones = 200 + this.currentRegion.reqRealmIndex * 50;
+        if (!p.signedRegions[targetRegion.id]) {
+          p.signedRegions[targetRegion.id] = true;
+          const rewardStones = 200 + targetRegion.reqRealmIndex * 50;
           p.spiritStones += rewardStones;
-          this.addLog(`🌀 [Kim Thủ Chỉ] Lần đầu đặt chân đến 【${this.currentRegion.name}】! Đánh Dấu nhận ngay ${rewardStones} Linh Thạch!`, 'system');
+          this.addLog(`🌀 [Kim Thủ Chỉ] Lần đầu đặt chân đến 【${targetRegion.name}】! Đánh Dấu nhận ngay ${rewardStones} Linh Thạch!`, 'system');
           sound.playCheatSystem();
         }
       }
 
       const rng = Math.random();
       if (rng < 0.45) {
-        const monList = this.currentRegion.monsters;
+        const monList = targetRegion.monsters;
         const monKey = monList[Math.floor(Math.random() * monList.length)];
         const monData = MONSTERS[monKey];
         if (monData && this.combatEngine) {
+          this.setWorldFeedback(`⚔️ Chạm trán yêu thú 【${monData.name}】 tại 【${targetRegion.name}】!`, 'warning');
           this.combatEngine.startCombat(this.player, monData);
         }
         return;
@@ -9116,27 +9192,29 @@
 
       if (rng < 0.75) {
         const event = RANDOM_EVENTS[Math.floor(Math.random() * RANDOM_EVENTS.length)];
+        this.setWorldFeedback(`✨ Gặp kỳ ngộ 【${event.title}】 tại 【${targetRegion.name}】!`, 'info');
         this.showEventModal(event);
         return;
       }
 
       sound.playLoot();
-      let herbs = this.currentRegion.herbs;
-      let ores = this.currentRegion.ores;
-      let isHerb = Math.random() < 0.5;
-      let lootId = isHerb ? herbs[Math.floor(Math.random() * herbs.length)] : ores[Math.floor(Math.random() * ores.length)];
-      let count = (p.cheatPerk && p.cheatPerk.id === 'double_loot') ? 2 : 1;
+      const herbs = targetRegion.herbs;
+      const ores = targetRegion.ores;
+      const isHerb = Math.random() < 0.5;
+      const lootId = isHerb ? herbs[Math.floor(Math.random() * herbs.length)] : ores[Math.floor(Math.random() * ores.length)];
+      const count = (p.cheatPerk && p.cheatPerk.id === 'double_loot') ? 2 : 1;
 
       p.inventory[lootId] = (p.inventory[lootId] || 0) + count;
       const itemData = ITEMS[lootId];
-      this.addLog(`🌿 Du ngoạn trong 【${this.currentRegion.name}】, đạo hữu may mắn tìm thấy 【${itemData.name}】 x${count}!`, 'loot');
 
-      const minStone = this.currentRegion.lootStoneRange[0];
-      const maxStone = this.currentRegion.lootStoneRange[1];
+      const minStone = targetRegion.lootStoneRange[0];
+      const maxStone = targetRegion.lootStoneRange[1];
       let stones = Math.floor(minStone + Math.random() * (maxStone - minStone));
       if (p.cheatPerk && p.cheatPerk.id === 'double_loot') stones *= 2;
       p.spiritStones += stones;
-      this.addLog(`Nhặt thêm ${stones} Linh Thạch tinh khiết nằm trong hốc đá.`, 'loot');
+      const msg = `🌿 Du ngoạn 【${targetRegion.name}】 tìm thấy 【${itemData.name}】 x${count} và ${stones} Linh Thạch!`;
+      this.setWorldFeedback(msg, 'success');
+      this.addLog(msg, 'loot');
 
       this.updateUI();
       this.saveToLocalStorage();
@@ -9256,13 +9334,13 @@
             if (traveler.quote) this.addLog(`💬 ${traveler.name}: "${traveler.quote}"`, 'system');
             this.renderOpenWorldUI();
           } else {
-            this.exploreWorld();
+            this.exploreWorld(region);
           }
-        }).catch(error => this.addLog(`Máy chủ từ chối thám hiểm: ${error.message}`, 'warning'));
+        }).catch(error => this.addLog(`Máy chủ từ chối thám hiểm: ${this.formatServerActionError(error)}`, 'warning'));
         return;
       }
       if (p.realmIndex < region.reqRealmIndex) {
-        this.exploreWorld();
+        this.exploreWorld(region);
         return;
       }
 
@@ -9271,7 +9349,7 @@
         this.meetWorldTraveler();
         return;
       }
-      this.exploreWorld();
+      this.exploreWorld(region);
       this.renderOpenWorldUI();
     }
 
@@ -11562,11 +11640,19 @@
         }
       }
       if (character.worldLocation) {
+        const worldLocationChanged = this.player.worldLocation !== character.worldLocation;
         this.player.worldLocation = character.worldLocation;
         this.player.worldGridPosition = character.worldGridPosition || this.player.worldGridPosition;
-        this.currentRegion = this.getWorldRegion(character.worldLocation);
-        const regionSelector = document.getElementById('select-region');
-        if (regionSelector) regionSelector.value = String(Math.max(0, WORLD_REGIONS.findIndex(region => region.id === character.worldLocation)));
+        if (worldLocationChanged || !this.currentRegion) {
+          this.currentRegion = this.getWorldRegion(character.worldLocation);
+          const regionSelector = typeof document !== 'undefined' ? document.getElementById('select-region') : null;
+          if (regionSelector) {
+            regionSelector.value = String(Math.max(0, WORLD_REGIONS.findIndex(region => region.id === character.worldLocation)));
+            if (typeof Event === 'function' && typeof regionSelector.dispatchEvent === 'function') {
+              regionSelector.dispatchEvent(new Event('change'));
+            }
+          }
+        }
       }
       this.player.curMp = character.curMp;
       if (includeEconomy) {
@@ -11620,24 +11706,7 @@
         this.applyAuthoritativeState(res.state, true);
         this.recalculatePlayerStats();
         this.updateUI();
-        if (res.state.combat && this.combatEngine) {
-          const baseMon = MONSTERS[res.state.combat.monsterId];
-          if (baseMon) {
-            const monster = JSON.parse(JSON.stringify(baseMon));
-            let onCombatEnd = null;
-            const dNodeId = res.state.combat.dungeonNodeId;
-            if (dNodeId && res.state.dungeon?.nodes) {
-              const dNode = res.state.dungeon.nodes.find(n => n.id === dNodeId);
-              if (dNode?.type === 'elite') monster.name = `[Tinh Anh] ${monster.name}`;
-              if (dNode?.type === 'boss') monster.name = `👑 [THỦ LĨNH] ${monster.name}`;
-              onCombatEnd = () => {
-                this.renderDungeonMapUI();
-                this.updateUI();
-              };
-            }
-            this.combatEngine.startCombat(this.player, monster, onCombatEnd, true, res.state.combat);
-          }
-        }
+        this.resumeServerCombatIfAny(res.state);
         this.addLog(`Đã tải trạng thái máy chủ của đạo hữu 【${character.name}】.`, 'system');
         return true;
       } catch (err) {
@@ -11843,7 +11912,7 @@
       }
 
       // Tốc độ hấp thu tu vi thực tế
-      const baseExpPerSec = Math.max(1, Math.floor(Math.sqrt(base.maxExp) * CULTIVATION_BALANCE.passiveRate));
+      const baseExpPerSec = Math.max(2, Math.floor(Math.sqrt(base.maxExp) * CULTIVATION_BALANCE.passiveRate));
       let expGainRate = baseExpPerSec * (p.comprehension / 100);
       if (p.spiritualRoot && p.spiritualRoot.speedMod) expGainRate *= p.spiritualRoot.speedMod;
       if (p.physique && p.physique.expBonus) expGainRate *= (1 + p.physique.expBonus);
@@ -12189,34 +12258,61 @@
     gatherRegionalResources() {
       const p = this.player;
       if (!p) return;
-      const selectReg = document.getElementById('select-region');
-      const regIdx = window.neonAuth?.getUser()
-        ? Math.max(0, WORLD_REGIONS.findIndex(region => region.id === p.worldLocation))
-        : (selectReg ? Number(selectReg.value || 0) : 0);
+      const selectReg = typeof document !== 'undefined' ? document.getElementById('select-region') : null;
+      const fallbackIdx = Math.max(0, WORLD_REGIONS.findIndex(region => region.id === p.worldLocation));
+      const rawIdx = selectReg ? Number(selectReg.value || 0) : fallbackIdx;
+      const regIdx = Number.isFinite(rawIdx) && rawIdx >= 0 && rawIdx < WORLD_REGIONS.length ? rawIdx : fallbackIdx;
       const reg = WORLD_REGIONS[regIdx] || WORLD_REGIONS[0];
+      this.currentRegion = reg;
 
-      if (window.neonAuth?.getUser()) {
-        this.sendAuthoritativeCommand('gather_resources', { regionIndex: regIdx }).then(result => {
-          const reward = result.state.character.lastGatherReward;
-          const item = ITEMS[reward.itemId];
-          this.renderer.addFloatingText(`+${reward.quantity} ${item?.name || reward.itemId}`, 320, 160, '#34d399');
-          this.addLog(`🌿 Thần thức cảm ứng tại 【${reg.name}】: Thu hái ${item?.name || reward.itemId} x${reward.quantity}! (-15 Linh Lực)`, 'loot');
-          if (reward.bonusStones) {
-            this.addLog(`💎 Đào trúng một mạch linh thạch nhỏ: +${reward.bonusStones} Linh Thạch!`, 'golden');
-          }
-          this.updateUI();
-        }).catch(error => {
-          this.addLog(`⚠️ Máy chủ từ chối hái lượm: ${error.message}`, 'warning');
-        });
+      if (p.realmIndex < reg.reqRealmIndex) {
+        const reqRealm = REALMS[reg.reqRealmIndex];
+        const msg = `⚠️ Vùng đất 【${reg.name}】 linh khí hung mãnh! Cần đạt cảnh giới 【${reqRealm.name}】 mới hái dược / khai khoáng được.`;
+        this.setWorldFeedback(msg, 'warning');
+        this.addLog(msg, 'warning');
+        return;
+      }
+
+      if (this.combatEngine && this.combatEngine.inCombat && this.combatEngine.player === p) {
+        const msg = '⚔️ Đang trong giao chiến! Hãy hoàn thành hoặc rút lui trước khi hái dược / khai khoáng.';
+        this.setWorldFeedback(msg, 'warning');
+        this.addLog(msg, 'warning');
+        if (typeof switchTab === 'function') switchTab('tab-combat');
         return;
       }
 
       const mpCost = 15;
       if (p.curMp < mpCost) {
-        this.addLog(`⚠️ Linh Lực không đủ (${p.curMp}/${mpCost}) để phát động thần thức hái lượm! Hãy đả tọa hồi phục.`, 'warning');
+        const msg = `⚠️ Linh Lực không đủ (${p.curMp}/${mpCost}) để phát động thần thức hái lượm! Hãy đả tọa hồi phục.`;
+        this.setWorldFeedback(msg, 'warning');
+        this.addLog(msg, 'warning');
         sound.playHurt();
         return;
       }
+
+      if (window.neonAuth?.getUser()) {
+        this.setWorldFeedback(`🌿 Đang vận chuyển thần thức hái dược / khai khoáng tại 【${reg.name}】...`, 'info');
+        this.sendAuthoritativeCommand('gather_resources', { regionIndex: regIdx, regionId: reg.id }).then(result => {
+          const reward = result.state.character.lastGatherReward;
+          const item = ITEMS[reward.itemId];
+          sound.playLoot();
+          this.renderer.addFloatingText(`+${reward.quantity} ${item?.name || reward.itemId}`, 320, 160, '#34d399');
+          let msg = `🌿 Hái lượm tại 【${reg.name}】: Thu được 【${item?.name || reward.itemId}】 x${reward.quantity} (-15 Linh Lực)`;
+          if (reward.bonusStones) {
+            msg += ` + 💎 ${reward.bonusStones} Linh Thạch!`;
+            this.addLog(`💎 Đào trúng một mạch linh thạch nhỏ: +${reward.bonusStones} Linh Thạch!`, 'golden');
+          }
+          this.setWorldFeedback(msg, 'success');
+          this.addLog(`🌿 Thần thức cảm ứng tại 【${reg.name}】: Thu hái ${item?.name || reward.itemId} x${reward.quantity}! (-15 Linh Lực)`, 'loot');
+          this.updateUI();
+        }).catch(error => {
+          const msg = this.formatServerActionError(error);
+          this.setWorldFeedback(msg, 'warning');
+          this.addLog(`⚠️ Không thể hái lượm: ${msg}`, 'warning');
+        });
+        return;
+      }
+
       p.curMp -= mpCost;
 
       const herbs = reg.herbs || ['herb_linhchi'];
@@ -12231,13 +12327,17 @@
       p.inventory[gatheredId] = (p.inventory[gatheredId] || 0) + qty;
       sound.playLoot();
       this.renderer.addFloatingText(`+${qty} ${item.name}`, 320, 160, isHerb ? '#34d399' : '#38bdf8');
-      this.addLog(`🌿 Thần thức cảm ứng tại 【${reg.name}】: Thu hái thành công ${item.name} x${qty}! (-${mpCost} Linh Lực)`, 'heal');
+      let msg = `🌿 Thần thức cảm ứng tại 【${reg.name}】: Thu hái 【${item.name}】 x${qty}! (-${mpCost} Linh Lực)`;
 
       if (Math.random() < 0.35) {
         const bonusStones = 20 + Math.floor(Math.random() * 50);
         p.spiritStones = (p.spiritStones || 0) + bonusStones;
+        msg += ` + 💎 ${bonusStones} Linh Thạch!`;
         this.addLog(`💎 Đào trúng một mạch linh thạch nhỏ: +${bonusStones} Linh Thạch!`, 'golden');
       }
+
+      this.setWorldFeedback(msg, 'success');
+      this.addLog(`🌿 Thần thức cảm ứng tại 【${reg.name}】: Thu hái thành công ${item.name} x${qty}! (-${mpCost} Linh Lực)`, 'loot');
 
       this.updateUI();
     }
