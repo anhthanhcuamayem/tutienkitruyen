@@ -192,9 +192,9 @@ class TuTienHandler(http.server.SimpleHTTPRequestHandler):
         if 'vercel.app' in client_origin:
             trusted_origin = client_origin
 
+        allowed = {'cookie', 'authorization', 'content-type', 'accept', 'accept-language', 'user-agent'}
         for h, v in self.headers.items():
-            hl = h.lower()
-            if hl not in ('host', 'content-length', 'transfer-encoding', 'origin'):
+            if h.lower() in allowed:
                 req.add_header(h, v)
 
         req.add_header('Origin', trusted_origin)

@@ -29,17 +29,21 @@ class handler(BaseHTTPRequestHandler):
 
         length = int(self.headers.get('Content-Length', '0'))
         body = self.rfile.read(length) if length else None
+        if self.command in ('POST', 'PUT', 'PATCH') and not body:
+            body = b'{}'
         request = Request(upstream, data=body, method=self.command)
-        excluded = {'host', 'content-length', 'connection', 'transfer-encoding', 'origin', 'accept-encoding'}
+        allowed = {'cookie', 'authorization', 'content-type', 'accept', 'accept-language', 'user-agent'}
         for key, value in self.headers.items():
-            if key.lower() not in excluded:
+            if key.lower() in allowed:
                 request.add_header(key, value)
+        if self.command in ('POST', 'PUT', 'PATCH') and not request.has_header('Content-Type'):
+            request.add_header('Content-Type', 'application/json')
 
         origin = self.headers.get('Origin')
         if not origin:
-            scheme = self.headers.get('X-Forwarded-Proto', 'https')
-            host = self.headers.get('X-Forwarded-Host') or self.headers.get('Host', '')
-            origin = f'{scheme}://{host}'
+            scheme = (self.headers.get('X-Forwarded-Proto', 'https') or 'https').split(',')[0].strip()
+            host = (self.headers.get('X-Forwarded-Host') or self.headers.get('Host', '')).split(',')[0].strip()
+            origin = f'{scheme}://{host}' if host else 'https://tutienkitruyen.vercel.app'
         request.add_header('Origin', origin)
 
         try:
