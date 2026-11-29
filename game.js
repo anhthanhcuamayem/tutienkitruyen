@@ -8356,6 +8356,7 @@
       }
 
       this.breakthroughInProgress = true;
+      if (typeof switchTab === 'function') switchTab('tab-meditate');
       this.updateUI();
       const previous = {
         realmIndex: p.realmIndex,
@@ -10024,6 +10025,7 @@
       };
 
       document.body.classList.add('crafting-active');
+      if (typeof switchTab === 'function') switchTab('tab-alchemy');
 
       this.renderer.setScene(SCENES.ALCHEMY);
       this.renderer.checkVisibilityAndResume();
@@ -10220,6 +10222,7 @@
       };
 
       document.body.classList.add('crafting-active');
+      if (typeof switchTab === 'function') switchTab('tab-alchemy');
 
       this.renderer.setScene(SCENES.ALCHEMY);
       this.renderer.checkVisibilityAndResume();
@@ -11346,9 +11349,6 @@
           p.bonusCrit = (p.bonusCrit || 0) + 0.01;
           this.recalculatePlayerStats();
           this.renderer.addFloatingText(`KIẾM KHÍ THÔNG MINH!`, 320, 160, '#fbbf24', true);
-          this.addLog(`Nuốt vào Thiên Kiếm Thảo! Vô biên kiếm khí tẩm nhuần linh căn: Vĩnh viễn +15 Công Kích, +1% Bạo Kích!`, 'golden');
-        } else if (itemId === 'herb_ngo_dao') {
-          const expGain = this.addCultivationExp(350);
           p.teaBuffUntil = Date.now() + 30000;
           this.renderer.addFloatingText(`NGỘ ĐẠO 30s! +${expGain} Tu Vi`, 320, 160, '#facc15', true);
           this.addLog(`Nhai nuốt Ngộ Đạo Cổ Trà Diệp! Cảm ngộ thiên đạo: +${expGain} Tu Vi và x2 tốc độ tu vi trong 30 giây!`, 'golden');
@@ -13725,6 +13725,27 @@
     'tab-compendium': { tab: 'tab-bachbao', sub: 'subtab-compendium' }
   };
 
+  function getTabSwitchBlockReason(systems, targetMainTab, targetSubTab) {
+    if (!systems) return null;
+    if (systems.breakthroughInProgress) {
+      if (targetMainTab !== 'tab-nhanvat' || (targetSubTab && targetSubTab !== 'subtab-meditate')) {
+        return { message: '⚡ Đang độ kiếp đột phá! Tập trung tâm thần, không thể đổi tab!', forcedSub: 'subtab-meditate' };
+      }
+      return { message: null, forcedSub: 'subtab-meditate' };
+    }
+    const isCrafting = Boolean(
+      (systems.alchemySession && systems.alchemySession.active) ||
+      (systems.forgeSession && systems.forgeSession.active)
+    );
+    if (isCrafting) {
+      if (targetMainTab !== 'tab-nhanvat' || (targetSubTab && targetSubTab !== 'subtab-alchemy')) {
+        return { message: '🔥 Lò đan / lò khí đang nổi lửa! Hãy thu thành phẩm hoặc đóng lò trước khi đổi tab!', forcedSub: 'subtab-alchemy' };
+      }
+      return { message: null, forcedSub: 'subtab-alchemy' };
+    }
+    return null;
+  }
+
   function switchTab(tabId) {
     const resultOverlay = document.getElementById('combat-result-overlay');
     const hasCombatResult = resultOverlay && !resultOverlay.classList.contains('hidden');
@@ -13755,6 +13776,16 @@
     if (TAB_ALIASES[tabId]) {
       targetMainTab = TAB_ALIASES[tabId].tab;
       targetSubTab = TAB_ALIASES[tabId].sub;
+    }
+
+    const lockInfo = getTabSwitchBlockReason(activeGameSystems, targetMainTab, targetSubTab);
+    if (lockInfo?.message) {
+      activeGameSystems.addLog(lockInfo.message, 'warning');
+      sound.playHurt();
+      return;
+    }
+    if (lockInfo?.forcedSub) {
+      targetSubTab = lockInfo.forcedSub;
     }
 
     // Quản lý hiển thị Canvas:
@@ -13794,7 +13825,7 @@
         const isCrafting = (activeGameSystems.alchemySession && activeGameSystems.alchemySession.active) || (activeGameSystems.forgeSession && activeGameSystems.forgeSession.active);
         if (activeSub === 'subtab-alchemy' && isCrafting) {
           activeGameSystems.renderer.setScene(SCENES.ALCHEMY);
-        } else if (activeSub === 'subtab-meditate') {
+        } else if (activeSub === 'subtab-meditate' && !activeGameSystems.breakthroughInProgress) {
           activeGameSystems.renderer.setScene(SCENES.MEDITATE);
         }
       }
@@ -13940,10 +13971,16 @@
     // Xử lý chuyển sub-tab (Phân mục con)
     document.querySelectorAll('.sub-tab-btn').forEach(subBtn => {
       subBtn.addEventListener('click', () => {
-        sound.playClick();
         const parentPane = subBtn.closest('.tab-pane');
         if (!parentPane) return;
         const subId = subBtn.getAttribute('data-subtab');
+        const lockInfo = getTabSwitchBlockReason(systems, parentPane.id, subId);
+        if (lockInfo?.message) {
+          systems.addLog(lockInfo.message, 'warning');
+          sound.playHurt();
+          return;
+        }
+        sound.playClick();
 
         parentPane.querySelectorAll('.sub-tab-btn').forEach(b => {
           b.classList.toggle('active', b === subBtn);
